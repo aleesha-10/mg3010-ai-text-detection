@@ -1,0 +1,6 @@
+[391/1776] val h0036 gpt_oss_120b polish (neutral)
+[392/1776] val h0036 qwen3_27b polish (neutral)
+[393/1776] val h0036 gpt_oss_120b rewrite (casual)
+[394/1776] val h0036 qwen3_27b rewrite (casual)
+[395/1776] val h0036 gpt_oss_120b scratch (casual)
+[396/1776] val h0036 qwen3_27b scratch (casual)

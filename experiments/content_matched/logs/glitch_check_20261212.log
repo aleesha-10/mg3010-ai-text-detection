@@ -1,0 +1,22 @@
+   generator involvement  fused_word  case_mangled  tag_mutated  any_glitch  n
+    allam_7b      polish       0.000         0.000        0.015       0.015 65
+    allam_7b     rewrite       0.000         0.092        0.062       0.138 65
+    allam_7b     scratch       0.000         0.000        0.077       0.077 65
+gpt_oss_120b      polish       0.000         0.000        0.000       0.000 66
+gpt_oss_120b     rewrite       0.000         0.046        0.015       0.062 65
+gpt_oss_120b     scratch       0.015         0.000        0.000       0.015 65
+ gpt_oss_20b      polish       0.000         0.000        0.000       0.000 60
+ gpt_oss_20b     rewrite       0.000         0.017        0.000       0.017 60
+ gpt_oss_20b     scratch       0.000         0.000        0.000       0.000 60
+   qwen3_27b      polish       0.015         0.015        0.015       0.015 66
+   qwen3_27b     rewrite       0.015         0.015        0.000       0.031 65
+   qwen3_27b     scratch       0.000         0.000        0.000       0.000 65
+
+qwen3_27b polish examples:
+                  text_id                   examples
+cm_qwen3_27b_polish_h0034 tooperate; Any; Call; Have
+
+gpt_oss_120b polish examples:
+Empty DataFrame
+Columns: [text_id, examples]
+Index: []

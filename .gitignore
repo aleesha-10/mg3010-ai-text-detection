@@ -4,4 +4,5 @@ data/raw/
 .env
 experiments/content_matched/.env
 experiments/content_matched/cache/
-experiments/content_matched/data/raw/
+experiments/content_matched/data/raw/experiments/content_matched/logs/
+experiments/content_matched/models/

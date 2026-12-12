@@ -1,0 +1,18 @@
+  gemma4_31b transient error, waiting 5 min (0/45 used): HTTP 429: {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"google/gemma-4-31b-it:free is temporarily rate-limited upstream.
+[1/180] test h0135 gemma4_31b polish (neutral)
+  gemma4_31b transient error, waiting 5 min (0/45 used): HTTP 429: {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"google/gemma-4-31b-it:free is temporarily rate-limited upstream.
+  gemma4_31b transient error, waiting 5 min (5/45 used): HTTP 429: {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"google/gemma-4-31b-it:free is temporarily rate-limited upstream.
+  gemma4_31b transient error, waiting 5 min (10/45 used): HTTP 429: {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"google/gemma-4-31b-it:free is temporarily rate-limited upstream.
+  gemma4_31b transient error, waiting 5 min (15/45 used): HTTP 429: {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"google/gemma-4-31b-it:free is temporarily rate-limited upstream.
+  gemma4_31b transient error, waiting 5 min (20/45 used): HTTP 429: {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"google/gemma-4-31b-it:free is temporarily rate-limited upstream.
+  gemma4_31b transient error, waiting 5 min (25/45 used): HTTP 429: {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"google/gemma-4-31b-it:free is temporarily rate-limited upstream.
+  gemma4_31b transient error, waiting 5 min (30/45 used): HTTP 429: {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"google/gemma-4-31b-it:free is temporarily rate-limited upstream.
+  gemma4_31b transient error, waiting 5 min (35/45 used): HTTP 429: {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"google/gemma-4-31b-it:free is temporarily rate-limited upstream.
+  gemma4_31b transient error, waiting 5 min (40/45 used): HTTP 429: {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"google/gemma-4-31b-it:free is temporarily rate-limited upstream.
+GENERATOR STOPPED: gemma4_31b at ('h0135', 'gemma4_31b', 'rewrite', 'match_example'): HTTP 429: {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"google/gemma-4-31b-it:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own limits: https://openrouter.ai/workspaces/default/byok","provider_name":"Google AI Studio","i
+=== CHECKPOINT 2026-12-12 20:54 PKT ===
+  gemma4_31b: tracked tokens today for google/gemma-4-31b-it:free=316 (+0 calls before tracking)
+=== CHECKPOINT 2026-12-12 20:54 PKT ===
+  gemma4_31b: tracked tokens today for google/gemma-4-31b-it:free=316 (+0 calls before tracking)
+EXHAUSTED gemma4_31b: HTTP 429: {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"google/gemma-4-31b-it:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own limits: https://openrouter.ai/workspaces/default/byok","provider_name":"Google AI Studio","i
+finished pass. cache: C:\Users\Laptop\Desktop\mg3010-ai-text-detection\experiments\content_matched\cache\generations_heldout_gemma.jsonl; rerun the same command to resume anything missing.

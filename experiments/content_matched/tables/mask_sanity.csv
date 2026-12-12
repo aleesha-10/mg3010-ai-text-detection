@@ -1,0 +1,16 @@
+variant,seed,accuracy,precision,recall,f1,roc_auc,tpr_at_5fpr
+original,42,1.0,1.0,1.0,1.0,1.0,1.0
+original,43,1.0,1.0,1.0,1.0,1.0,1.0
+original,44,1.0,1.0,1.0,1.0,1.0,1.0
+original,45,1.0,1.0,1.0,1.0,1.0,1.0
+original,46,1.0,1.0,1.0,1.0,1.0,1.0
+masked_tagged,42,1.0,1.0,1.0,1.0,1.0,1.0
+masked_tagged,43,1.0,1.0,1.0,1.0,1.0,1.0
+masked_tagged,44,1.0,1.0,1.0,1.0,1.0,1.0
+masked_tagged,45,1.0,1.0,1.0,1.0,1.0,1.0
+masked_tagged,46,1.0,1.0,1.0,1.0,1.0,1.0
+masked_stripped,42,1.0,1.0,1.0,1.0,1.0,1.0
+masked_stripped,43,1.0,1.0,1.0,1.0,1.0,1.0
+masked_stripped,44,1.0,1.0,1.0,1.0,1.0,1.0
+masked_stripped,45,1.0,1.0,1.0,1.0,1.0,1.0
+masked_stripped,46,1.0,1.0,1.0,1.0,1.0,1.0

@@ -1,0 +1,6 @@
+  gemma4_31b transient error, waiting 5 min (0/180 used): Network error: <urlopen error [Errno 11001] getaddrinfo failed>
+  gemma4_31b transient error, waiting 5 min (5/180 used): HTTP 429: {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"google/gemma-4-31b-it:free is temporarily rate-limited upstream.
+  gemma4_31b transient error, waiting 5 min (10/180 used): HTTP 429: {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"google/gemma-4-31b-it:free is temporarily rate-limited upstream.
+  gemma4_31b transient error, waiting 5 min (15/180 used): HTTP 429: {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"google/gemma-4-31b-it:free is temporarily rate-limited upstream.
+  gemma4_31b transient error, waiting 5 min (20/180 used): HTTP 429: {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"google/gemma-4-31b-it:free is temporarily rate-limited upstream.
+  gemma4_31b transient error, waiting 5 min (25/180 used): HTTP 429: {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"google/gemma-4-31b-it:free is temporarily rate-limited upstream.

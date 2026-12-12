@@ -1,0 +1,12 @@
+corpus,generator,n_texts,n_with_non_ascii_before,share_with_non_ascii_before,n_texts_changed,n_chars_mapped,top_mapped_chars,n_with_non_ascii_after
+content_matched (this experiment),allam_7b,195,34,0.17435897435897435,6,9,U+2013 x6; U+2014 x3,29
+content_matched (this experiment),gemma4_31b,1,0,0.0,0,0,,0
+content_matched (this experiment),gpt_oss_120b,212,176,0.8301886792452831,176,828,U+202F x247; U+2019 x197; U+2011 x193; U+2013 x59; U+2014 x44,6
+content_matched (this experiment),gpt_oss_120b_default_effort,166,129,0.7771084337349398,129,575,U+202F x183; U+2011 x143; U+2019 x113; U+2013 x53; U+201C x27,3
+content_matched (this experiment),gpt_oss_20b,180,127,0.7055555555555556,126,506,U+2019 x150; U+2011 x122; U+202F x98; U+2013 x36; U+201C x33,3
+content_matched (this experiment),gpt_oss_20b_t07,180,121,0.6722222222222223,121,538,U+2019 x179; U+202F x115; U+2011 x106; U+201C x41; U+201D x41,3
+content_matched (this experiment),human,296,0,0.0,0,0,,0
+content_matched (this experiment),qwen3_27b,417,118,0.2829736211031175,117,330,U+2019 x288; U+2014 x17; U+2013 x10; U+2022 x7; U+201C x3,1
+"own_corpus (original paper, detector training data)",gpt_oss_120b,150,115,0.7666666666666667,115,446,U+2019 x140; U+202F x139; U+2011 x108; U+2013 x16; U+2014 x15,0
+"own_corpus (original paper, detector training data)",human,296,0,0.0,0,0,,0
+"own_corpus (original paper, detector training data)",qwen3_27b,146,90,0.6164383561643836,90,218,U+2019 x217; U+2013 x1,0

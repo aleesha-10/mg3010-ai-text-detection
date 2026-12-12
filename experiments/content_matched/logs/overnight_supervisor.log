@@ -1,0 +1,2 @@
+[2026-12-12 19:33 PKT] pass 1 start: gpt_oss_120b=198/888 qwen3_27b=198/888 gemma4_31b=0/180 
+[2026-12-12 21:30 PKT] supervisor STOPPED by Claude at end of session (requested); no generator processes left

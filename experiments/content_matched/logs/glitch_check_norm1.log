@@ -1,0 +1,22 @@
+   generator involvement  fused_word  case_mangled  tag_mutated  any_glitch  n
+    allam_7b      polish       0.000         0.000        0.015       0.015 65
+    allam_7b     rewrite       0.000         0.092        0.062       0.138 65
+    allam_7b     scratch       0.000         0.000        0.077       0.077 65
+  gemma4_31b      polish       0.000         0.000        0.000       0.000  1
+gpt_oss_120b      polish       0.000         0.014        0.000       0.014 71
+gpt_oss_120b     rewrite       0.000         0.043        0.014       0.057 70
+gpt_oss_120b     scratch       0.014         0.000        0.000       0.014 70
+ gpt_oss_20b      polish       0.000         0.000        0.000       0.000 60
+ gpt_oss_20b     rewrite       0.000         0.017        0.000       0.017 60
+ gpt_oss_20b     scratch       0.000         0.000        0.000       0.000 60
+   qwen3_27b      polish       0.014         0.014        0.014       0.014 71
+   qwen3_27b     rewrite       0.014         0.014        0.000       0.029 70
+   qwen3_27b     scratch       0.000         0.000        0.000       0.000 70
+
+qwen3_27b polish examples:
+                  text_id                   examples
+cm_qwen3_27b_polish_h0034 tooperate; Any; Call; Have
+
+gpt_oss_120b polish examples:
+                     text_id examples
+cm_gpt_oss_120b_polish_h0042    JPEGs

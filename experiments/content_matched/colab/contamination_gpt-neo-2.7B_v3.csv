@@ -1,0 +1,20 @@
+group,n,mean_ll,sd,gap_enron_minus_group,model,control_status
+allam_7b / polish,59,-2.915969715280048,0.5210823256071485,-0.17671766056347682,EleutherAI/gpt-neo-2.7B,SKIPPED: no control_texts.csv uploaded
+gpt_oss_20b / polish,60,-2.9599714438120523,0.5319659382689351,-0.13271593203147258,EleutherAI/gpt-neo-2.7B,SKIPPED: no control_texts.csv uploaded
+qwen3_27b / polish,60,-2.9696322679519653,0.5402018357067381,-0.1230551078915596,EleutherAI/gpt-neo-2.7B,SKIPPED: no control_texts.csv uploaded
+gpt_oss_20b_t07 / polish,60,-2.9768324832121533,0.5432685349920342,-0.11585489263137161,EleutherAI/gpt-neo-2.7B,SKIPPED: no control_texts.csv uploaded
+gpt_oss_120b / polish,60,-2.979835069179535,0.5058513749510264,-0.11285230666398993,EleutherAI/gpt-neo-2.7B,SKIPPED: no control_texts.csv uploaded
+allam_7b / scratch,59,-2.9878827010170887,1.042195058860741,-0.10480467482643618,EleutherAI/gpt-neo-2.7B,SKIPPED: no control_texts.csv uploaded
+gpt_oss_120b_default_effort / polish,56,-3.017556524702481,0.5439314720783238,-0.07513085114104401,EleutherAI/gpt-neo-2.7B,SKIPPED: no control_texts.csv uploaded
+allam_7b / rewrite,60,-3.051237185796102,0.7547323156464292,-0.0414501900474229,EleutherAI/gpt-neo-2.7B,SKIPPED: no control_texts.csv uploaded
+qwen3_27b / scratch,60,-3.0684817671775817,0.3987169536186989,-0.024205608665943235,EleutherAI/gpt-neo-2.7B,SKIPPED: no control_texts.csv uploaded
+gpt_oss_20b_t07 / scratch,60,-3.084846818447113,0.6816370152585282,-0.007840557396411985,EleutherAI/gpt-neo-2.7B,SKIPPED: no control_texts.csv uploaded
+enron_human (n=296),296,-3.092687375843525,0.5477341037370723,0.0,EleutherAI/gpt-neo-2.7B,SKIPPED: no control_texts.csv uploaded
+gpt_oss_20b / scratch,60,-3.150568127632141,0.6940479515460459,0.05788075178861618,EleutherAI/gpt-neo-2.7B,SKIPPED: no control_texts.csv uploaded
+gpt_oss_120b / scratch,60,-3.175373395284017,0.6679041876176823,0.08268601944049214,EleutherAI/gpt-neo-2.7B,SKIPPED: no control_texts.csv uploaded
+gpt_oss_20b_t07 / rewrite,60,-3.1805764853954317,0.8785324208165602,0.08788910955190676,EleutherAI/gpt-neo-2.7B,SKIPPED: no control_texts.csv uploaded
+gpt_oss_120b_default_effort / scratch,54,-3.183839868616175,0.703279207477047,0.09115249277264992,EleutherAI/gpt-neo-2.7B,SKIPPED: no control_texts.csv uploaded
+gpt_oss_20b / rewrite,60,-3.263185441493988,0.9166729126138103,0.1704980656504631,EleutherAI/gpt-neo-2.7B,SKIPPED: no control_texts.csv uploaded
+gpt_oss_120b / rewrite,60,-3.286080006758372,0.9310637195601644,0.19339263091484726,EleutherAI/gpt-neo-2.7B,SKIPPED: no control_texts.csv uploaded
+qwen3_27b / rewrite,60,-3.321095468600591,0.9035162484645143,0.22840809275706597,EleutherAI/gpt-neo-2.7B,SKIPPED: no control_texts.csv uploaded
+gpt_oss_120b_default_effort / rewrite,55,-3.3941518436778675,0.857866225440699,0.30146446783434255,EleutherAI/gpt-neo-2.7B,SKIPPED: no control_texts.csv uploaded

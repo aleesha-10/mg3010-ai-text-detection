@@ -1,0 +1,1371 @@
+PROGRESS LOG -- content-matched, graded-involvement experiment
+=============================================================
+Full history of this experiment. APPEND-ONLY: never delete or rewrite old entries. When a later
+result replaces an earlier one, add "SUPERSEDED by [entry timestamp]" to the old entry's header
+line, and leave its body alone.
+Clean final summary: RESULTS_SUMMARY.txt (regenerated on every evaluation run). This file is the
+full record.
+All times are PKT (UTC+05:00). Entries marked [BACKFILLED] were written at 2026-12-12 17:54 from
+file timestamps, tables, code and git history. Text marked [RECONSTRUCTED: confirm] could not be
+checked from files and needs confirmation from the person running the experiment.
+
+-----------------------------------------------------------------------------------------------
+[2026-12-12 14:49 PKT] [BACKFILLED] PHASE 0: scaffolding
+-----------------------------------------------------------------------------------------------
+Done: Commit 227d7ac "Scaffold content-matched, graded-involvement experiment (Phase 0)" on
+  branch ai-polish-experiment.
+Why: The main pipeline's own corpus mixes up AI authorship with corpus era and topic. Human
+  emails are Enron 2001; AI emails were generated in 2026 from the subject line alone, with one
+  prompt, and the generators were split by subject block. tables/top_features.csv has human-side
+  top weights `enron`, `gas`, `2001` and AI-side `team`, `hi`, `please review`.
+Files: experiments/content_matched/{README.md, config_exp.py, requirements.txt, .env.example};
+  .gitignore now also ignores experiments/content_matched/.env, cache/ and data/raw/.
+Decisions:
+  - The experiment is isolated: it only reads the root data/clean/own_corpus.csv,
+    data/raw/human_sampled.csv and tables/top_features.csv, and never writes into the root data/,
+    tables/, figures/ or src/.
+  - config_exp.py imports the root config.py, so SEED=42, N_BOOTSTRAP, DPI and FIG_STYLE match
+    the main pipeline.
+  - Involvement levels: polish / rewrite / scratch.
+  - The API key is kept in experiments/content_matched/.env (gitignored) and is never in code.
+
+-----------------------------------------------------------------------------------------------
+[2026-12-12 15:03 PKT] [BACKFILLED] PHASE 1: masking sanity check (src/00_mask_sanity_check.py)
+-----------------------------------------------------------------------------------------------
+Done: Masked the EXISTING own_corpus.csv (a copy in memory; the original was not touched) and
+  refit the base TF-IDF + LogReg. Same fixed train/test split as 02_base_model.py, seeds 42-46.
+  Masking steps:
+  (1) Strip the [EMAIL]/[PHONE]/[URL] scrub tags. They appear only in the human half (0 in AI
+      text), so they come from corpus preparation and are not an authorship signal.
+  (2) spaCy en_core_web_sm NER: PERSON/ORG/GPE/DATE.
+  (3) Enron/energy gazetteer of 18 terms (enron, gas, isda, mmbtu, trammo*, transammonia,
+      pipeline, counterparty, nymex, henry hub, hpl, ena, houston, deal, trading, power, energy).
+  (4) Year regex 1990-2029.
+  The masking ran in two variants: "tagged" (spans become <TAG> placeholders) and "stripped"
+  (spans are deleted outright).
+Data: own_corpus test split = 60 human + 59 AI; train = 206 human + 207 AI.
+Results (all 5 seeds identical):
+  variant          accuracy  f1     roc_auc  tpr@5%fpr
+  original         1.000     1.000  1.000    1.000
+  masked_tagged    1.000     1.000  1.000    1.000
+  masked_stripped  1.000     1.000  1.000    1.000
+  Top AI-side features are essentially unchanged by masking:
+    original:        team 1.88, hi 1.58, hi team 1.52, review 1.13, your 1.09, ..., friday 0.91
+    masked_stripped: team 1.92, hi 1.66, hi team 1.58, review 1.15, your 1.12, ..., ensure 0.91
+  Human side: `enron` (-0.75) and `gas` (-0.61) drop out after masking. Function words
+  (of/be/would/not/is/will) take over. In the tagged variant, the placeholders org (-1.20),
+  person (-1.05), domain (-0.80) and gpe (-0.79) become top human cues. Entity DENSITY is itself
+  a human signal, which is why the stripped variant was added.
+Interpretation: Masking does not lower AUC. The separation is driven by the AI generators'
+  formulaic business-email REGISTER (greeting, "please review by Friday", sign-off), not by era
+  vocabulary or named entities. Design consequence: Phase 2 prompt styles vary register
+  (neutral / casual / match_example) instead of only banning greetings.
+Caveat (kept from the README): the 5 "seeds" reuse ONE fixed split and only change the LogReg
+  random_state, so SD is about 0. That SD is NOT an uncertainty estimate. Treat these numbers as
+  point estimates on a single split.
+Files: tables/mask_sanity.csv, tables/mask_sanity_top_features_{original,masked_tagged,
+  masked_stripped}.csv
+
+-----------------------------------------------------------------------------------------------
+[2026-12-12 15:50 PKT] [BACKFILLED] PHASE 1: paper-ready report (src/00b_mask_sanity_report.py)
+-----------------------------------------------------------------------------------------------
+Files: tables/mask_sanity_summary.csv (Original / Masked (tagged) / Masked (stripped):
+  accuracy, f1 and roc_auc all 1.0), figures/fig_mask_sanity_top_features.{png,pdf}.
+  README "Phase 1 result" section and the 5-seed caveat were added at about 15:58 (not yet
+  committed).
+
+-----------------------------------------------------------------------------------------------
+[2026-12-12 ~16:00 PKT] [BACKFILLED] PHASE 2 prep: provider / generator choice
+-----------------------------------------------------------------------------------------------
+Checked live: GET https://api.groq.com/openai/v1/models with the configured key (free tier).
+Finding: No Meta Llama CHAT model is reachable on this key. The only Llama models are
+  meta-llama/llama-prompt-guard-2-*, 512-token safety classifiers that cannot generate text.
+  The "Llama 70B" from the original plan is not available on this key/tier, even though Groq's
+  general docs list it.
+  Usable models: openai/gpt-oss-120b, openai/gpt-oss-20b, qwen/qwen3.8-27b, allam-2-7b.
+Decision: Default to 3 generators from 3 different families: gpt_oss_120b (OpenAI),
+  qwen3_27b (Alibaba) and allam_7b (SDAIA). gpt_oss_20b stays as an opt-in 4th generator. It is
+  the same family as gpt_oss_120b, so it adds a size contrast but not family diversity.
+Why not Groq Developer tier or other paid options: [RECONSTRUCTED: confirm] The experiment is
+  limited to free quotas, with no paid tier and no billing card. Upgrading to Groq Developer
+  would raise rate limits but needs a billing account and costs money, which is outside the
+  project's no-cost constraint. Paid OpenAI/Anthropic/etc. APIs were ruled out for the same
+  reason. Daily free-quota limits are therefore the binding constraint on corpus size (see the
+  plan change at 17:54).
+
+-----------------------------------------------------------------------------------------------
+[2026-12-12 ~16:07-16:16 PKT] [BACKFILLED] PHASE 2: cache-key bug found and fixed in
+  src/01_generate_variants.py
+-----------------------------------------------------------------------------------------------
+Problem: [RECONSTRUCTED from the script's docstring and file timestamps: confirm wording] The
+  resumable cache's "already done" key did not include prompt_id; it was (source_id, generator,
+  level). If the style assignment for a source_id changed, a stale record generated under the
+  OLD prompt style would have been treated as complete for the NEW style. The rerun would then
+  silently skip it, leaving the corpus with wrong prompt-style labels.
+Fix: The key is now (source_id, generator, level, prompt_id) in both load_done() and the skip
+  check. Every record also stores prompt_id and exemplar_id.
+Related safeguards in the same script:
+  - The style is assigned once per source_id with a stable SHA-256 hash (reproducible across
+    runs).
+  - match_example exemplars come ONLY from TRAIN-split human emails, never from the source
+    email itself, to avoid test leakage. Exemplars are chosen with config SEED.
+  - polish always uses one fixed prompt (prompt_id = "neutral"), because polish must keep the
+    original wording.
+  - On an API RuntimeError the script stops cleanly and redacts the key from the error message.
+    Rerunning the same command resumes from the cache.
+
+-----------------------------------------------------------------------------------------------
+[2026-12-12 16:16-16:20 PKT] [BACKFILLED] PHASE 2: dry run (01_generate_variants.py --dry-run 5)
+-----------------------------------------------------------------------------------------------
+Result: 45/45 calls succeeded: 5 human emails (h0000-h0004) x 3 generators x 3 levels.
+Files: cache/dryrun_generations.jsonl (45 records, gitignored); dryrun_report.txt (side-by-side
+  comparison of the original and every variant).
+Quality observations (from dryrun_report.txt):
+  - gpt_oss_120b and qwen3_27b behave as intended at all 3 levels. Polish stays close to the
+    original word count (for example 130 -> 127/128 words, 45 -> 47/45 words). Rewrite keeps the
+    facts. Scratch invents new content from the subject.
+  - qwen3_27b polish is sometimes almost an identity copy (h0001: 45 -> 45 words, wording
+    unchanged). This is expected at the lightest involvement level and is the hardest case for
+    any detector.
+  - allam_7b is unreliable:
+      h0003 polish returned only "[Your Name]" (2 words, from 191).
+      h0003 scratch was 2131 words (target 191).
+      h0001 rewrite was 396 words (target 45).
+      h0004 rewrite (match_example) was about a different topic (a transition schedule).
+      It often prepends labels such as "Email:" / "Internal Note:" and uses formulaic "Dear
+      Team, I hope this email finds you well".
+    Needs a length/validity filter when building the corpus (02_build_corpus.py), or allam_7b
+    should be dropped/downweighted. [Decision pending: record here when made.]
+Generation has not been started yet (cache/generations.jsonl does not exist).
+
+-----------------------------------------------------------------------------------------------
+[2026-12-12 17:45 PKT] [BACKFILLED] .env updated
+-----------------------------------------------------------------------------------------------
+The .env now holds LLM_API_KEY (Groq), OPENROUTER_API_KEY and MISTRAL_API_KEY. Values were not
+inspected or logged. 01_generate_variants.py currently only configures provider "groq"; the
+other two keys have no generator entries yet.
+
+-----------------------------------------------------------------------------------------------
+[2026-12-12 17:54 PKT] PLAN CHANGE: flexible deadline + this log
+-----------------------------------------------------------------------------------------------
+1. Deadline: There is no longer a hard same-day cutoff. Targets per TRAIN generator: at least
+   ~60 test emails x 3 levels, plus ~100+ train emails.
+   If today's free quotas run out first:
+     - stop generation cleanly (the script already stops on an API error with the cache saved),
+     - run the full evaluation on whatever exists,
+     - resume generation tomorrow (2026-12-13) after the quotas reset,
+     - rerun the evaluation on the final data.
+   Final submission: 2026-12-13.
+2. This PROGRESS_LOG.txt was created; the Phase 0-1 entries above are backfilled. From now on
+   there is one entry after every step or significant event.
+3. RESULTS_SUMMARY.txt is regenerated on every evaluation run. Its first line is
+   "Data as of: <timestamp>, coverage: <counts>".
+4. After tomorrow's final evaluation, update the repo-root README.md with a NEW section on the
+   content-matched experiment covering what it is, how to reproduce it (env vars needed,
+   commands in order) and where the results/figures are. The original pipeline's existing
+   sections must not be edited, except to add a link to the new section.
+
+-----------------------------------------------------------------------------------------------
+[2026-12-12 18:05 PKT] CONFIRMATIONS for the backfilled entries (from the person running the
+  experiment)
+-----------------------------------------------------------------------------------------------
+Resolves the "[RECONSTRUCTED: confirm]" markers in the ~16:00 and ~16:07-16:16 entries. Those
+entries are kept as written.
+Provider choice, confirmed (corrects part of the ~16:00 entry): Groq Developer (paid) was not
+  declined for cost. It was UNAVAILABLE ("high demand"). After that, free tiers only ($0
+  budget) was the deliberate choice.
+Considered but not used:
+  - OpenRouter $10 credit
+  - Cerebras trial: needs a card, expires after 30 days
+  - Hugging Face: no free credits
+  - Gemini free tier: cut to ~20 requests/day
+  - paid Claude Haiku / GPT-5 nano / DeepSeek batch: cheap, but the budget is $0
+Held-out, TEST-ONLY generators (quotas too low to supply training data):
+  - GitHub Models, a low-tier OpenAI model, about 150 requests/day
+  - OpenRouter free models, about 50 requests/day
+  These are used only to test generalisation to unseen generators; they never appear in
+  training.
+Prompt styles, confirmed: changed AFTER Phase 1 to vary register (neutral / casual internal
+  note / match a training exemplar's tone). Reason: masking showed that the signal comes from
+  the register the prompt induces, not from Enron vocabulary.
+Cache-key bug: the wording of the ~16:07-16:16 entry is not yet confirmed. Its description
+  is based on the script's docstring.
+Timeline: the target is to finish TODAY (2026-12-12). Tomorrow is only the fallback if quotas
+  run out.
+
+-----------------------------------------------------------------------------------------------
+[2026-12-12 18:02 PKT] PHASE 2: generator script hardened; full Groq run STARTED
+-----------------------------------------------------------------------------------------------
+Changes to src/01_generate_variants.py (made before the full run, so no generated data is
+affected):
+  - Sources are ordered by root own_corpus split: test (60), then val (30), then train (206).
+    This way the evaluation target (>= ~60 test emails x 3 levels per train generator) is met
+    first if quotas run out. Each record now stores "split" and "held_out".
+  - Quotas are handled per generator. An API error (after bc.post's 5 back-off retries) marks
+    only that generator exhausted; the other generators keep going. Before this change, one
+    error stopped the whole run. Keys are redacted from all error messages.
+  - Each generator has its own key_env (supports multiple providers/keys) and a held_out flag.
+    Held-out generators run only on test-split sources.
+  - Added a GitHub Models endpoint in the experiment script (the root src/06_build_corpus.py is
+    left unmodified; bc.post/bc.call are reused).
+Groq free-tier limits (rate-limit headers from 1 tiny probe call per model):
+  gpt-oss-120b: 1000 req/day, 8000 tokens/min
+  qwen3.8-27b:  1000 req/day, 8000 tokens/min
+  allam-2-7b:   7000 req/day, 6000 tokens/min
+  A full run is 296 sources x 3 levels = 888 calls per generator (2664 in total), so the
+  request quota is tight for gpt-oss and qwen. A daily-token cap, if one exists, would appear
+  as a 429 and stop only that generator.
+Decision: allam_7b is generated anyway. It uses its own per-model quota, so this costs nothing
+  for the other generators. Its validity (dry-run problems: "[Your Name]" outputs, 10x length
+  overruns, off-topic text) will be handled by a length/validity filter in the corpus build
+  step. Whether it is kept as a train generator will be decided there and logged.
+Run: python -u src/01_generate_variants.py --generators gpt_oss_120b qwen3_27b allam_7b
+  Output goes to logs/gen_run1_20261212.log (logs/ is gitignored) and cache/generations.jsonl.
+  Started successfully: first records are h0001 (test) for all 3 generators.
+Held-out generators, PROBLEMS:
+  - OPENROUTER_API_KEY returns HTTP 401 Unauthorized on /api/v1/key. The key is
+    invalid/revoked/mistyped and must be replaced before OpenRouter can be used.
+  - OpenRouter :free models available today (11), including google/gemma-4-31b-it:free,
+    google/gemma-4-26b-a4b-it:free, nvidia/nemotron-3-ultra-550b-a55b:free and
+    meta/muse-ember-1.1:free. Candidate held-out model: google/gemma-4-31b-it:free (Google, a
+    family not among the train generators). Not yet confirmed.
+  - GitHub Models: no GitHub token in .env yet (expected variable: GITHUB_TOKEN). The model name
+    is not yet confirmed.
+  - Held-out quota vs. need: 60 test x 3 levels = 180 calls per held-out generator. That is more
+    than ~50/day (OpenRouter free) and ~150/day (GitHub), so held-out coverage will be partial
+    today and needs tomorrow's reset.
+
+-----------------------------------------------------------------------------------------------
+[2026-12-12 18:13 PKT] DECISIONS (from the person running the experiment) + key tests + run 2
+-----------------------------------------------------------------------------------------------
+Decisions received:
+  1. Held-out #1 = google/gemma-4-31b-it:free via OpenRouter (key replaced by user).
+  2. Held-out #2 = openai/gpt-4o-mini via GitHub Models (GITHUB_TOKEN to be added by user).
+  3. mistral-small-latest = TRAINING generator (train+val+test, full 888 calls), throttled
+     to 1 req/s, to start in the background immediately.
+  4. ALLaM: keep generating. Decide inclusion after the quality filter. If it fails, drop it
+     from training and log why. If kept, flag in the results that it is a small
+     Arabic-focused model.
+  5. Groq: track the 200K tokens/day per-model limit, not just 1000 req/day. Log the
+     remaining tokens at each checkpoint.
+  6. Held-out partial coverage: generate complete 3-level triples for a seeded subset of test
+     emails each day. Whatever exists by tomorrow (2026-12-13) evening is the held-out set,
+     and its size is reported clearly in the results.
+
+Key tests (one minimal call each; keys never printed):
+  - OPENROUTER_API_KEY: AUTHENTICATES. /api/v1/key reports is_free_tier=True, limit=50,
+    usage=0. The test call to google/gemma-4-31b-it:free returned HTTP 429 four times
+    (initial call, then retries at 15 s intervals): "temporarily rate-limited upstream". This
+    is the shared free pool, not our quota. Not yet a successful generation.
+  - GITHUB_TOKEN: NOT SET in .env at test time -> untested.
+  - MISTRAL_API_KEY: FAILS, HTTP 402 "You need a subscription to access this API"
+    (type billing_no_api_budget_configured). The key is valid, but the account has no
+    plan activated. Mistral's free "Experiment" plan has to be activated in the Mistral
+    console (La Plateforme -> Billing/Subscription) before any call works. Mistral
+    generation was therefore NOT started (decision 3 is blocked on this).
+
+Groq headers finding (relevant to decision 5): Groq rate-limit headers expose requests/DAY
+  (x-ratelimit-*-requests) and tokens/MINUTE (x-ratelimit-*-tokens = 8000). There is NO
+  tokens/day header. Tokens/day is therefore tracked from each response's usage.total_tokens,
+  summed per generator per PKT day, against 200,000. The headers are still recorded with every
+  record.
+
+Code changes to src/01_generate_variants.py:
+  - New generators: mistral_small (train, min_interval 1.0 s), gemma4_31b and gpt4o_mini
+    (held_out=True).
+  - post_h(): a local copy of bc.post's retry logic that also returns rate-limit headers. All
+    providers use it, including GitHub Models.
+  - Every record now stores "usage" (the API usage block) and "ratelimit" (headers).
+  - CHECKPOINT lines every 30 calls and when a generator stops. Each shows per generator:
+    tracked tokens today, calls made before tracking existed, Groq estimated TPD remaining
+    (an upper bound, because pre-tracking calls are not counted), and the header's
+    remaining-requests/day and remaining-tokens/min.
+  - Per-generator throttle via min_interval (default 2 s).
+  - --cache: one cache file per concurrent process. All cache/generations*.jsonl files count
+    as done and feed the corpus build. Readers skip a partially written last line.
+  - Held-out runs get only TEST sources, in a fixed seeded permutation (SEED=42), producing
+    complete triples one source at a time. Tomorrow continues the same order. Held-out and
+    train generators can't be mixed in one process.
+  - --patient-minutes N: on a NON-daily error (e.g. upstream 429), wait 5 min and retry the
+    same item, up to N min in total. A daily-quota message stops that generator at once.
+  - Empty completions now raise instead of being saved.
+
+Run 1 (Groq) STOPPED deliberately to switch to the token-tracking code. Cache verified
+  intact: 142 valid records, 0 corrupt lines.
+    gpt_oss_120b 48, qwen3_27b 47, allam_7b 47
+    16 test sources each, partly complete
+  These 142 records have NO usage data. The checkpoint shows them as "calls before
+  tracking", so tokens/day for 2026-12-12 is under-counted by those calls.
+Run 2 (Groq) STARTED: --generators gpt_oss_120b qwen3_27b allam_7b --cache generations.jsonl
+  Log: logs/gen_run2_groq_20261212.log. It resumed correctly at test source h0088.
+  First tracked record: qwen3_27b, 311 total tokens; header remaining-requests 950/1000.
+Held-out gemma4_31b STARTED: --cache generations_heldout_gemma.jsonl --patient-minutes 180
+  Log: logs/gen_heldout_gemma_20261212.log. It is waiting out the upstream 429s.
+
+-----------------------------------------------------------------------------------------------
+[2026-12-12 19:01 PKT] Mistral DROPPED; GitHub Models NOT WORKING; status checkpoint
+-----------------------------------------------------------------------------------------------
+Mistral DROPPED (decision by the person running the experiment): Mistral's free API plan no
+  longer exists; the account requires pay-as-you-go. The test call returned HTTP 402 "You need
+  a subscription". The budget is $0, so mistral_small was REMOVED from GENERATORS in
+  src/01_generate_variants.py, with a comment explaining why. No Mistral data was ever
+  generated. This supersedes decision 3 of the 18:3x entry.
+Final generator roster:
+  TRAINING:  gpt_oss_120b, qwen3_27b, allam_7b (allam_7b only if it passes the quality filter)
+  HELD-OUT:  gemma4_31b (OpenRouter), gpt4o_mini (GitHub Models; currently unusable, see below)
+
+GitHub Models: FAILED; the held-out gpt4o_mini run was NOT started.
+  - The token exists in .env as "Github_Token" (mixed case). Python's os.environ is
+    case-insensitive on Windows, so the script finds it as GITHUB_TOKEN. My first test had
+    reported it missing only because it read the .env dict directly. The gh CLI is not
+    installed, so the added 'gh auth token' fallback (fallback_key() in the script; runtime
+    only, never saved or printed) returns nothing on this machine.
+  - Every request to models.github.ai returns HTTP 200, Content-Type text/plain, and a 4-byte
+    body "OK". This includes /inference/chat/completions with different prompts and the
+    /catalog/models endpoint. It is not a model reply.
+  - Not interception: DNS resolves to a GitHub address (140.82.112.21, alias of
+    glb-...github.com). The TLS cert is subject CN=*.github.ai, issuer Sectigo Public Server
+    Authentication CA DV R36. The hosts file has no github entries and no proxy env vars are
+    set.
+  - The legacy endpoint models.inference.ai.azure.com no longer resolves (getaddrinfo failed).
+  - A web search found a third-party report (Hivebook wiki) that GitHub Models was RETIRED on
+    2026-07-30, with HTTP 410 seen on 2026-08-19. It is NOT confirmed by an official GitHub
+    source, but it matches the stub response seen here.
+  - Conclusion: GitHub Models looks decommissioned. A replacement held-out generator is needed
+    (decision pending).
+
+Status at this checkpoint (all cache/generations*.jsonl files):
+  gpt_oss_120b: 141 records; 47 complete test triples; 76,027 tracked tokens + 48 untracked
+    calls (run 1); header requests left today 885/1000.
+  qwen3_27b:    140 records; 46 complete test triples; 26,402 tracked tokens + 47 untracked
+    calls; requests left 885/1000.
+  allam_7b:     140 records; 46 complete test triples; 34,353 tracked tokens + 47 untracked
+    calls; requests left 6973/7000.
+  gemma4_31b:   0 records. Still waiting on the upstream 429 (5 of 180 patient-minutes used);
+    there was also one transient DNS failure.
+TOKEN PROJECTION (gpt_oss_120b is the bottleneck): about 818 tokens/call (76,027 / 93 tracked
+  calls; reasoning tokens make this about 3x qwen's). If the 48 untracked calls were similar,
+  about 115K of the 200K TPD is already used. That leaves about 85K, or roughly 100 more calls,
+  enough to finish the 60 test triples and part of val. TRAIN data for gpt_oss_120b will
+  therefore mostly come tomorrow after the reset (the planned fallback). qwen3_27b (~285
+  tokens/call) and allam_7b (~365 tokens/call) should fit far more today.
+
+-----------------------------------------------------------------------------------------------
+[2026-12-12 19:04 PKT] gpt4o_mini DROPPED; no Groq held-out available; gpt-oss
+  reasoning_effort=low from this point on
+-----------------------------------------------------------------------------------------------
+1. gpt4o_mini (GitHub Models) DROPPED (decision by the person running the experiment): GitHub
+   Models appears retired. The evidence is in the previous entry (200 text/plain "OK" stub from
+   every models.github.ai endpoint, legitimate *.github.ai cert, legacy Azure endpoint
+   unresolvable). Sources found:
+     - https://hivebook.wiki/wiki/github-models-free-multi-model-llm-api-openai-compatible
+       (third-party; reports retirement 2026-07-30 and HTTP 410 on 2026-08-19; not confirmed
+       by an official GitHub source)
+     - https://blog.github.com/changelog/2025-05-15-github-models-api-now-available/ (the
+       original 2025 launch announcement of the endpoint)
+     - https://free-llm-apis.pages.dev/providers/github-models/ (third-party status page)
+   Removed from GENERATORS, together with the GitHub endpoint and the gh-token fallback (now
+   dead code). No gpt4o_mini data was ever generated.
+
+2. Held-out candidates on Groq: NONE AVAILABLE. A live GET /openai/v1/models with the Groq key
+   lists these chat models:
+     openai/gpt-oss-120b, openai/gpt-oss-20b, openai/gpt-oss-safeguard-20b (all OpenAI),
+     qwen/qwen3.8-27b (Alibaba), allam-2-7b (SDAIA)
+   The other models are not chat models:
+     canopylabs/orpheus-{arabic-saudi,v1-english} (TTS)
+     whisper-large-v3{,-turbo} (STT)
+     meta-llama/llama-prompt-guard-2-{22m,86m} (512-token classifiers)
+   No Llama 3.3 70B / Llama 4 / Kimi K2 chat model is reachable on this key. Every Groq chat
+   model belongs to a TRAINING family (OpenAI, Alibaba or SDAIA), so none meets the "new
+   family" requirement. No Groq held-out run was started. The decision on a replacement is
+   pending with the person running the experiment.
+   Gemma (OpenRouter) stays as the bonus held-out generator. Per the instruction, if it never
+   gets through it is reported as UNAVAILABLE, not as partial.
+
+3. gpt-oss token use: CORRECTION. reasoning_effort was NEVER set in any earlier run. All gpt-oss
+   calls so far used Groq's default effort. Evidence from 112 tracked default-effort records:
+     completion tokens: median 514, max 1871 (polish 400, rewrite 351, scratch 873)
+     visible text: median ~71 words
+     usage.completion_tokens_details.reasoning_tokens per call is e.g. 322, 182, 1036, 419,
+       246, so about 80% of the tokens are hidden reasoning.
+   Test with reasoning_effort="low" (h0001, NOT cached):
+     polish:  77 completion tokens, 10 reasoning, 46 visible words
+     scratch: 76 completion tokens, 10 reasoning, 49 visible words
+   This is a 5-10x saving.
+   SETTING CHANGE: gpt_oss_120b now sends reasoning_effort="low" (GENERATORS[...]["params"]).
+     Every record now stores "gen_params". Records WITHOUT this field are provider default.
+   Applies to: every gpt_oss_120b record generated after the 19:03 restart (run 3).
+   Does NOT apply to: the 166 gpt_oss_120b records already cached (runs 1-2, last at 19:03:19,
+     h0275 polish). They keep their original default-effort outputs; none were regenerated.
+     This covers test sources h0001..h0275 in id order (the test split is being processed
+     first), so most gpt-oss TEST triples are default-effort and its VAL/TRAIN data will be
+     low-effort.
+   Mixed triple: h0275, where polish is default and rewrite/scratch are low.
+   Analysis consequence: the gpt-oss train/test data differ in reasoning effort. The evaluation
+     will report gpt-oss test results split by gen_params (default vs low) to check for an
+     effect.
+   max_completion_tokens: NOT capped. At low effort calls finish in about 77-134 tokens anyway.
+     The cap counts reasoning plus answer, so it would risk truncated or empty emails without
+     saving tokens.
+   qwen3_27b (median 102 completion tokens for ~76 words, no material hidden reasoning) and
+     allam_7b were not changed.
+Run 2 STOPPED deliberately at 19:03 (cache intact: 166/166/166 records, 0 corrupt lines).
+Run 3 STARTED: same command as before.
+  Log: logs/gen_run3_groq_20261212.log
+  First new gpt-oss record: h0275 rewrite, gen_params {'reasoning_effort': 'low'},
+    134 completion tokens, 86 words.
+Gemma held-out: still getting upstream 429s (10 of 180 patient-minutes used), 0 records.
+
+-----------------------------------------------------------------------------------------------
+[2026-12-12 19:06 PKT] DECISIONS: gpt-oss-20b held-out; LOGO as the main cross-family
+  test; gpt-oss-120b regenerated at low effort; runs 4 + 20b started
+-----------------------------------------------------------------------------------------------
+Decisions received from the person running the experiment:
+  1. Add gpt_oss_20b as a HELD-OUT generator: test emails only, all 3 levels, same seeded
+     order, reasoning_effort=low. It is labelled "unseen model, same family (OpenAI)", so it
+     is NOT a cross-family test. Gemma keeps retrying through tomorrow (2026-12-13). If it
+     never gets through, it is reported as UNAVAILABLE.
+  2. PRIMARY cross-family test = leave-one-generator-out (LOGO) among the TRAINING generators:
+     gpt_oss_120b, qwen3_27b, and allam_7b if it passes the quality filter. This is a MAIN
+     analysis, not a side one. The held-out generators (gpt_oss_20b, gemma4_31b if any) are a
+     secondary unseen-model test.
+  3. gpt-oss consistency: regenerate ALL default-effort gpt_oss_120b records at
+     reasoning_effort=low, so the whole gpt-oss-120b corpus uses one setting. The old records
+     are kept (not deleted) under the label gpt_oss_120b_default_effort and used ONLY in a side
+     analysis: detectability at default vs low effort on the same test emails. Priority is to
+     regenerate the test emails first, then val/train. If today's gpt-oss quota runs out,
+     resume tomorrow.
+  This SUPERSEDES the 19:0x entry's plan to keep the mixed-effort gpt-oss corpus and split the
+  test results by gen_params.
+
+Actions:
+  - Run 3 STOPPED (my process) before the cache was rewritten.
+  - Full cache backup: cache/backup_before_effort_split_20261212_190520.jsonl. The filename
+    deliberately does not match generations*.jsonl, so it is never treated as done or built
+    into the corpus.
+  - Moved all 166 gpt_oss_120b records without gen_params (the default effort) out of
+    cache/generations.jsonl into cache/archive_gpt_oss_120b_default_effort.jsonl:
+      generator renamed to "gpt_oss_120b_default_effort"
+      gen_params={} and an archived_note added
+      all 166 are TEST split, covering 56 test sources; this includes h0275 polish (the
+        default-effort half of the mixed triple)
+    Kept in generations.jsonl: qwen3_27b 177, allam_7b 177, gpt_oss_120b 11 (low effort:
+    h0275 rewrite/scratch plus full triples h0280, h0288, h0295). 0 corrupt lines.
+    The archive file is not read by the generator's done-check or by the corpus build, so the
+    test sources are regenerated at low effort.
+  - Added gpt_oss_20b to GENERATORS: held_out=True, params {"reasoning_effort": "low"},
+    label "unseen model, same family (OpenAI)". gemma4_31b is labelled "unseen model, unseen
+    family (Google)". Each record now stores "generator_label".
+  - Run 4 STARTED: --generators gpt_oss_120b qwen3_27b allam_7b --cache generations.jsonl
+    Log: logs/gen_run4_groq_20261212.log. Test sources run first, so the gpt-oss-120b test
+    regeneration comes before any val/train work. It started at h0001.
+  - gpt_oss_20b held-out STARTED: --cache generations_heldout_gpt_oss_20b.jsonl
+    --patient-minutes 30
+    Log: logs/gen_heldout_gpt_oss_20b_20261212.log. Seeded test order: first source h0135,
+    then h0275. The first record has gen_params {'reasoning_effort': 'low'}.
+
+BUG FOUND AND FIXED (token ledger): token_ledger() read only generations*.jsonl and grouped by
+  generator name, so the archived default-effort calls disappeared from gpt-oss-120b's
+  "tokens used today" even though they consumed its quota.
+  Fix: the ledger now groups by MODEL (Groq's TPD is per model) and also reads
+  cache/archive_*.jsonl. Runs 4 and 20b started before the fix, so their CHECKPOINT lines
+  under-count gpt-oss-120b until the next restart. The true figures computed by hand are
+  below.
+
+Token usage today per model (tracked tokens + untracked run-1 calls):
+  openai/gpt-oss-120b: 103,220 + 48 calls (about 818 each, so about 39K) = about 142K of 200K
+    used, about 58K left. At about 350 tokens/call (low effort, prompt included) that is about
+    165 calls. The test regeneration needs about 166 calls (56 sources x 3 - 2 done), so the
+    TEST set should just about finish today. gpt-oss-120b VAL/TRAIN will mostly be generated
+    TOMORROW after the reset.
+  qwen/qwen3.8-27b: 36,238 + 47 calls (about 13K) = about 49K of 200K
+  allam-2-7b:       46,487 + 47 calls (about 17K) = about 64K of 200K
+  openai/gpt-oss-20b: 5,066 (own quota)
+
+Status:
+  gpt_oss_120b: 15 low-effort records; 4 complete test triples; regenerating; 841 req left.
+  qwen3_27b:    177 records; 59/60 test triples; 848 req left.
+  allam_7b:     177 records; 59/60 test triples; 6941 req left.
+  gpt_oss_20b:  5 records; 1 test triple; 995 req left.
+  gemma4_31b:   0 records; still upstream 429 (10 of 180 patient-minutes used).
+  gpt_oss_120b_default_effort (archive, side analysis only): 166 records, 56 test sources.
+
+-----------------------------------------------------------------------------------------------
+[2026-12-12 19:19 PKT] LEAKAGE CHECK, quality filter, PRELIMINARY evaluation #1,
+  sanity samples
+-----------------------------------------------------------------------------------------------
+Request (from the person running the experiment):
+  (1) a leakage check against the original paper's split;
+  (2) a PRELIMINARY test-only evaluation of the original detector and Fast-DetectGPT;
+  (3) sanity-check samples.
+
+(1) LEAKAGE CHECK
+  The content-matched test split takes its sources from the ORIGINAL own_corpus split. All 60
+  test sources are exactly the 60 human emails in the ORIGINAL TEST split. Overlap of test HUMAN
+  emails with the original train/val is 0.
+  SUBJECT-level leakage FOUND: the original AI emails are named ai_<gen>_<source>, i.e. written
+  for the same subject. For 45 of the 60 test subjects, the original AI email is in the
+  original TRAIN (35 rows: gpt_oss_120b 21, qwen3_27b 14) or VAL (10 rows) split. The original
+  test split holds 15 such AI emails. The new scratch "neutral" prompt is identical to the
+  original generation prompt, so the published detector has seen near-identical tasks for those
+  subjects.
+  DECISION: RETRAIN the original detector. Restricting evaluation to emails from the original
+  test set is not enough: every test human email already is one, and the leak goes through the
+  AI counterparts.
+    Retraining uses the same pipeline and settings: Featurizer, LogisticRegression(max_iter=2000),
+    seeds 42-46, original train split.
+    It EXCLUDES every original row whose source subject is one of the 60 test sources:
+    413 -> 378 train rows (0 human, 35 AI removed).
+    Detectors: orig_base_noleak (primary), orig_extended_noleak (+stylometric +emotion
+    lexicon).
+    orig_base_published (as published) is scored only as a side comparison.
+  Script: src/03_detect_original.py -> tables/scores_original.csv
+
+(2a) QUALITY FILTER: src/02_build_corpus.py -> data/clean/content_matched.csv,
+  tables/quality_filter.csv
+  Rules declared before any detector was run:
+    - placeholder in the body
+    - fewer than 10 words
+    - length ratio vs source outside polish [0.5,2.0], rewrite [0.33,3.0], scratch [0.33,3.0]
+    - under 20 characters
+  A generator PASSES if its overall failure rate is <= 15% and no level fails > 25%.
+  Cleaning: strip a leading "Email:"/"Internal Note:" label line (31 records).
+  REFINEMENT #1 (BEFORE any detector run): the first pass failed e.g. 13/52 gpt-oss rewrites
+    for "placeholder". Inspection showed nearly all were sign-off blocks made only of
+    placeholders ("[Your Name]" x17, "[Your Title]" x5, "[Your Contact Information]" x3 for
+    gpt-oss). No human source email contains one.
+    Change: placeholder-only LINES are removed and the record kept. A placeholder left INSIDE
+    the body still fails. Result: 210 lines removed in 140 records.
+    Why: dropping every such record would bias the corpus against formal-register outputs, and
+    a real sender fills in their name before sending.
+  REFINEMENT #2 (AFTER preliminary detector results; a validity check, not a tuned threshold):
+    the sanity-check samples (3) showed an allam_7b rewrite (h0220) written ENTIRELY IN ARABIC,
+    which had PASSED.
+    Added rule: fail if more than 2% of the letters are non-Latin script ("non_english").
+    Affects only allam_7b: polish 2, rewrite 1, scratch 7. No other generator changed.
+  Current verdicts (test data; train/val still generating):
+    allam_7b      FAIL: overall 31.4%, worst level 37.5% (placeholders inside the body,
+                  non-English, length overruns)
+    gpt_oss_120b  PASS: 2.6% / 7.7%
+    qwen3_27b     PASS: 3.6% / 10.8%
+    gpt_oss_20b   PASS: 3.3% / 6.7%
+    gpt_oss_120b_default_effort  PASS: 3.0% / 5.5%
+  ALLaM verdict: PRELIMINARY FAIL. The final keep/drop decision will be made when train/val
+    data exist (per instruction 4 of the 18:3x entry). It is still being generated.
+  NOT changed (would be post-hoc, now that results are known; flagged for a decision):
+    allam_7b "polish" outputs are often full rewrites but still pass the polish length bound,
+    e.g. h0034: ratio 1.68.
+
+(2b) PRELIMINARY EVALUATION #1. src/06_analysis.py writes tables/prelim_detection_rates.csv,
+  tables/prelim_effort_side.csv and RESULTS_SUMMARY.txt (marked PRELIMINARY).
+  Test set: 60 human test emails plus AI versions of sources with a complete quality-ok triple.
+  gpt_oss_120b's TEST generation is FINISHED (180/180, all low effort), so it is included.
+  Detection rate = share of AI texts flagged at the detector's own threshold (p >= 0.5), mean
+  over 5 seeds.
+  Generators: qwen3_27b n=53, gpt_oss_120b n=55, allam_7b n=23, gpt_oss_20b (held-out) n=55.
+  Detection rate:
+                         polish   rewrite  scratch   FPR (60 human test)
+    orig_base_noleak
+      gpt_oss_120b        0.0%     7.3%    72.7%     0.0%
+      qwen3_27b           0.0%     0.0%    73.6%     0.0%
+      allam_7b            8.7%     8.7%    39.1%     0.0%
+      gpt_oss_20b (HO)    0.0%     5.5%    80.0%     0.0%
+    orig_extended_noleak
+      gpt_oss_120b        9.1%    27.3%    78.2%     5.0%
+      qwen3_27b           9.4%    32.1%    75.5%     5.0%
+      allam_7b           39.1%    56.5%    82.6%     5.0%
+      gpt_oss_20b (HO)    7.3%    30.9%    74.5%     5.0%
+    orig_base_published (side; subject-leaky)
+      gpt_oss_120b        0.0%     9.1%    80.0%     0.0%
+      qwen3_27b           0.0%     5.7%    83.0%     0.0%
+  Wilson 95% CIs and AUROCs are in the table. Example: orig_base_noleak scratch AUROC is
+    0.985-0.997, but polish AUROC is about 0.50-0.53, i.e. chance.
+  Preliminary reading:
+    - The original detector catches only from-scratch emails, at about 73% instead of the
+      paper's ~100% on its own test set.
+    - Polished emails are undetected (0%, AUROC at chance). Rewrites are mostly undetected.
+    - Leakage effect: removing the 35 leaking AI rows lowers scratch detection by about 7-10
+      points (e.g. qwen 83.0% -> 73.6%).
+    - The extended model trades about 5% FPR for higher polish/rewrite detection.
+  Effort side analysis (orig_base_noleak, 47 shared sources), detection low vs default
+    effort: polish 0% vs 0%; rewrite 6.4% vs 0%; scratch 70.2% vs 80.9%, overlapping CIs.
+  Fast-DetectGPT: PENDING.
+    Script: src/04_detect_fastdetectgpt.py (analytic criterion, gpt-neo-2.7B as both sampling
+      and scoring model, threshold = 95th percentile over 236 non-test human emails, i.e. 5%
+      FPR, no AI labels used).
+    Model download: the huggingface_hub downloader stalled at 67 MB, so it was replaced by a
+      resumable curl into models/gpt-neo-2.7B/ (gitignored). Progress: 0.48 / 10.67 GB at
+      about 2 MB/s, ETA about 20:45 PKT.
+    The script refuses to load until a .download_complete marker exists, written only after
+      the size check. Reason: a partially downloaded file would otherwise load as a corrupt
+      model.
+
+(3) SANITY SAMPLES (seed 42, drawn from ALL test records, pass or fail): saved to
+    logs/sanity_samples_20261212.txt
+    allam polish h0034:  PASS, but it is really a full formal rewrite (ratio 1.68, "We would
+                         like to inform you...")
+    allam rewrite h0220: written entirely in Arabic and passed. This led to refinement #2 (it
+                         now FAILS as non_english).
+    allam scratch h0190: FAIL (placeholder, ratio 3.28), with Arabic words inside English
+                         text.
+    qwen polish h0034:   PASS, but it shows glitches: a dropped space ("tooperate"), random
+                         Title Case ("If a Situation Occurs", "NyISO"), and [PHONE] rewritten
+                         as "[Phone Only-No Address Field]". Not caught by any rule. Only one
+                         sample, so the prevalence is unknown.
+    qwen rewrite h0192:  FAIL (placeholder "Hi [Name],"; the text is otherwise a fluent formal
+                         rewrite).
+
+Generation status: test sets are complete for gpt_oss_120b, qwen3_27b, allam_7b and
+  gpt_oss_20b (all 180/180). The Groq run is on VAL (about 14/90 each). Gemma: 0 records.
+
+-----------------------------------------------------------------------------------------------
+[2026-12-12 19:26 PKT] DECISIONS: ALLaM excluded; sensitivity analysis; glitch check;
+  Fast-DetectGPT model downsized; PRELIMINARY evaluation #2
+-----------------------------------------------------------------------------------------------
+Decisions received from the person running the experiment:
+  1. Polish length bound: the main analysis keeps the PRE-SPECIFIED rule. The stricter bound
+     (polish ratio 0.67-1.5x) is added as a clearly labelled POST-HOC SENSITIVITY analysis,
+     reported side by side.
+  2. Qwen glitch check: compare against the source email first, and count a glitch only if it
+     is not already in the source. Report the rate per level. Do not filter samples unless
+     unreadable.
+  3. ALLaM is EXCLUDED from the main training set (31% filter failure, non-English output).
+     Its data are kept and it is reported as an excluded generator with reasons. ALLaM
+     generation is STOPPED.
+     MAIN cross-family analysis = train gpt-oss-120b -> test Qwen, and vice versa.
+     Held-out = gpt-oss-20b (+ Gemma if available).
+     This SUPERSEDES the 18:3x plan (LOGO over 3 generators incl. ALLaM).
+  4. Fast-DetectGPT: if free RAM is < ~16 GB or the CPU runtime estimate is > ~1 h, use
+     gpt-neo-1.3B (or gpt2-xl) instead of gpt-neo-2.7B, and log it.
+  5. RESULTS_SUMMARY gets the key finding as a numbered statement: detection by level for the
+     leak-free original detector, with CIs and the FPR.
+
+Actions:
+  - ALLaM stopped: run 4 (my process) STOPPED. Run 5 STARTED with --generators gpt_oss_120b
+    qwen3_27b only. Log: logs/gen_run5_groq_noallam_20261212.log. ALLaM data at the stop:
+    test 180/180 raw records, val about 15/90, train 0. All kept in cache/generations.jsonl.
+  - Fast-DetectGPT model:
+      RAM check: total 16.9 GB, AVAILABLE 3.1 GB. Chrome (about 10 processes of 300-600 MB
+        each) and VS Code use most of it; these are the user's programs and were not touched.
+      gpt-neo-2.7B needs about 11 GB in fp32. A FLOP-based runtime estimate on 8 CPU cores was
+        about 3-5 s/text x about 1,150 texts, i.e. more than 1 h. Both conditions trigger the
+        rule.
+      CHOICE: EleutherAI/gpt-neo-1.3B. It is the same family as the paper's 2.7B, and the
+        5.3 GB fp32 download (vs 6.4 GB for gpt2-xl) finishes sooner.
+      The 2.7B download was STOPPED at 0.87 / 10.67 GB. The partial file stays in
+        models/gpt-neo-2.7B/ (gitignored) and is unused.
+      The 1.3B download started at 19:21 (resumable curl, size check, then the
+        .download_complete marker). About 1.7 MB/s, ETA about 20:15.
+      04_detect_fastdetectgpt.py now chooses dtype at load time: fp32 if free RAM > 7.4 GB,
+        bf16 if > 3.7 GB, otherwise it exits with a message. Every score row records
+        model|dtype, and cached scores are reused only for the same model+dtype.
+      PROBLEM: at 19:26 only 3.5 GB was free, which is below the bf16 threshold. Some RAM must
+        be freed (e.g. by closing Chrome tabs) before scoring can run.
+  - Post-hoc sensitivity:
+      02_build_corpus.py adds quality_ok_strict / triple_complete_strict. 06_analysis.py
+        reports main vs strict side by side, labelled POST-HOC.
+      Effect: only allam_7b changes (complete test triples 23 -> 20).
+      gpt_oss_120b, qwen3_27b and gpt_oss_20b are unaffected (all polish ratios are within
+        0.67-1.5), so their main and strict results are identical.
+  - Glitch check: src/05_glitch_check.py -> tables/glitch_rates.csv, tables/glitch_flags.csv.
+      A glitch counts only if it is absent from the source email. Checks:
+        fused words: two adjacent source words joined, e.g. "tooperate"
+        case mangling: mixed case such as "NyISO", or 3 or more mid-sentence Title-case common
+          words
+        mutated scrub tags: e.g. [PHONE] -> "[Phone Only-No Address Field]"
+      FALSE-POSITIVE FIXES before reporting:
+        - The first pass flagged legitimate corrections:
+            "re-start" -> "restart", "e-mail" -> "email", "up side" -> "upside",
+            "new orleans" -> "New Orleans", "SoCal".
+        - Fixes: a form counts only if it never appears in the root corpora (own + external,
+          all texts). Title case counts only for words that are lowercase in more than 90% of
+          their occurrences. Joins of words the source hyphenates ("re-start") are excluded.
+        - The earlier counts (e.g. qwen polish 10.6%, gpt-oss polish 15.2%) were inflated by
+          these false positives and are SUPERSEDED by the counts below.
+      Results (share of texts with any glitch, polish / rewrite / scratch):
+        qwen3_27b     1.5% (1/66) / 3.0% / 0.0%
+        gpt_oss_120b  0.0% / 6.1% / 1.5%
+        gpt_oss_20b   0.0% / 1.7% / 0.0%
+        allam_7b      1.5% / 13.8% / 7.7%
+      The only Qwen polish glitch is h0034, the sanity-check sample, so it was an isolated
+        case.
+      Most remaining rewrite flags are Title-case headings or product names ("Delivery Point",
+        "QuickPlace"), i.e. style choices.
+      No samples were filtered; none were judged unreadable.
+
+PRELIMINARY EVALUATION #2 (SUPERSEDES the numbers in preliminary #1, which included ALLaM as a
+  training generator and had no pooled finding). Outputs:
+    RESULTS_SUMMARY.txt
+    tables/prelim_detection_rates.csv (now has an "analysis" column: main / sensitivity)
+    tables/prelim_detection_pooled.csv
+    tables/prelim_effort_side.csv
+  KEY FINDING 1 (orig_base_noleak, pooled over gpt-oss-120b + Qwen3, n=108 per level):
+    scratch 73.1% [95% CI 64.1-80.6]
+    rewrite  3.7% [1.4-9.1]
+    polish   0.0% [0.0-3.4]
+    FPR on human test emails: 0.0% (0/60) [0.0-6.0]
+    AUROC: scratch 0.990, rewrite 0.781, polish 0.512
+  Per generator: unchanged from preliminary #1 (same data and models).
+  Held-out gpt_oss_20b: polish 0.0%, rewrite 5.5%, scratch 80.0%.
+  Gemma: reported as UNAVAILABLE so far.
+  Fast-DetectGPT: still PENDING (download + RAM; see above).
+
+-----------------------------------------------------------------------------------------------
+[2026-12-12 19:35 PKT] CIs -> cluster bootstrap; Fast-DetectGPT moved to Colab;
+  overnight supervisor; plan for tomorrow
+-----------------------------------------------------------------------------------------------
+Requests (from the person running the experiment):
+  (1) confirm the CIs are a cluster bootstrap by source email, and recompute them if not;
+  (2) stop the local Fast-DetectGPT attempt and write a Colab notebook plus an input CSV
+      export;
+  (3) keep generating overnight and resume tomorrow;
+  (4) tomorrow's priorities.
+
+(1) CIs: they were NOT a cluster bootstrap. Preliminary #1 and #2 used Wilson binomial
+  intervals, which treated the 108 pooled texts as independent although each source email
+  appears once per generator, so they were too narrow.
+  Replaced with a percentile CLUSTER BOOTSTRAP in 06_analysis.py (class ClusterBoot):
+    - N_BOOTSTRAP=5000 (root config), seed=SEED.
+    - Each resample draws the 60 test source emails with replacement. A drawn source
+      contributes its human email (FPR) and ALL its AI versions in scope (both generators in
+      pooled rows), so they move together.
+    - The same draws are used for every row. CIs for detection rate, FPR and AUROC.
+    - The 5 TF-IDF seeds are now averaged per text before computing point estimates and CIs.
+      Before, metrics were computed per seed and averaged; detection rates and FPRs are
+      identical either way. AUROC is now the AUROC of the seed-averaged score (differences
+      <= 0.001 in practice).
+  Degenerate cells: an observed rate of exactly 0 gives a [0, 0] bootstrap interval. For those
+    cells the exact one-sided 95% Clopper-Pearson upper bound is reported instead, with
+    n = the number of distinct source emails (conservative), and marked "*" in
+    RESULTS_SUMMARY.txt. A ci_method column was added to the tables.
+  KEY FINDING 1 (SUPERSEDES the CIs in the PRELIMINARY #2 entry; point estimates unchanged):
+    orig_base_noleak, pooled gpt-oss-120b + Qwen3, 108 texts from 58 source emails per level:
+      scratch 73.1% [62.6-83.0]      (was [64.1-80.6] Wilson)
+      rewrite  3.7% [0.9-7.5]        (was [1.4-9.1])
+      polish   0.0% [0.0-5.0*]       (was [0.0-3.4])
+      FPR      0/60 = 0.0% [0.0-4.9*] (was [0.0-6.0])
+      AUROC scratch 0.990 [0.975-0.999], rewrite 0.781 [0.729-0.839],
+            polish 0.512 [0.488-0.542]
+  Files regenerated: tables/prelim_detection_rates.csv, prelim_detection_pooled.csv,
+    prelim_effort_side.csv, RESULTS_SUMMARY.txt.
+  BUG during the edit (fixed): a text replacement matched "def rates(" inside the new class and
+    deleted generation_status() and load_scores() from 06_analysis.py. Caught at once by a
+    NameError; the functions were restored from the previous version and rerun. No results were
+    affected.
+
+(2) FAST-DETECTGPT -> COLAB. The local attempt was STOPPED (decision by the person running the
+    experiment).
+    - The gpt-neo-1.3B download was stopped at about 0.5 / 5.3 GB.
+    - Partial model files stay in models/ (gitignored, unused): about 0.9 GB for 2.7B and
+      about 0.5 GB for 1.3B. They can be deleted.
+    - src/04_detect_fastdetectgpt.py is marked SUPERSEDED in its docstring. It never scored a
+      text.
+    - The scorer reverts to the planned gpt-neo-2.7B, run on a Colab GPU. This SUPERSEDES the
+      19:2x choice of gpt-neo-1.3B.
+  Exported colab/fdg_input.csv (0.78 MB, 1180 rows). Columns: id, generator, level, label,
+    text, role, quality_ok, source_id, sha1.
+      test:        944 rows = 60 human + gpt_oss_120b 180 + qwen3_27b 180 + gpt_oss_20b 180
+                   + allam_7b 179 + gpt_oss_120b_default_effort 165. This is ALL test
+                   records, pass or fail, so later filters need no re-scoring.
+      calib_human: 236 rows = original train+val human emails, used only for the 5%-FPR
+                   threshold.
+    1 allam and 1 default-effort record with empty text were left out.
+  colab/fast_detectgpt.ipynb (9 cells):
+    - GPU check, pip install, upload with sha1 integrity check, load gpt-neo-2.7B.
+    - fp32 on GPUs with >= 14 GB (T4 is fine), because GPT-Neo is known to give NaN/inf in
+      fp16. bf16 is the fallback. The dtype is recorded.
+    - Same analytic criterion as the local script, 512-token truncation, scoring with a
+      checkpoint every 100 rows (resumable).
+    - Sanity checks: all rows scored, no NaN on normal-length texts, a quick per-level look.
+    - Downloads fdg_scores_gpt-neo-2.7B.csv.
+    VERIFIED: the code cells were dry-run locally (CPU) on 30 rows with the tiny test model
+      hf-internal-testing/tiny-random-GPTNeoForCausalLM: upload check, scoring, resume, sanity
+      checks and output columns all work. Only the model id and the device were swapped for the
+      test.
+  Merge: 06_analysis.py reads colab/fdg_scores_gpt-neo-2.7B.csv if present. The threshold is
+    the 95th percentile of the calib_human scores. Only scores whose sha1 matches the CURRENT
+    corpus text are used; mismatches are reported and ignored.
+
+(3) OVERNIGHT GENERATION: run_overnight.sh (supervisor).
+    - Every hour it runs one resumable pass for gpt_oss_120b + qwen3_27b (generations.jsonl)
+      and, in parallel, one Gemma attempt (generations_heldout_gemma.jsonl, 45 patient
+      minutes).
+    - Daily-quota errors stop a generator cleanly; the next hourly pass resumes after the
+      reset.
+    - It ends when gpt_oss_120b and qwen3_27b reach 888/888 each and gemma4_31b reaches
+      180/180, or after 20 passes.
+    - Log: logs/overnight_supervisor.log (+ logs/overnight_{train,gemma}_<ts>.log per pass).
+    - Run 5 and the earlier Gemma process (my processes) were STOPPED first, so the two never
+      write the same cache. Cache verified: 0 corrupt lines.
+    - Gemma got only HTTP 429 "rate-limited upstream" for 25 patient-minutes today (about 35
+      tries), with 0 successes.
+    - Supervisor started at 19:33. Pass 1 start: gpt_oss_120b 198/888, qwen3_27b 198/888,
+      gemma4_31b 0/180.
+    - At 19:35 the pass logs were still empty. This is probably gpt-oss-120b's daily token cap
+      (about 142K/200K were used by 19:05). That generator then backs off for up to about
+      10 min before it is marked stopped and Qwen continues. To be checked.
+    - CAVEAT: the supervisor is a background process of this Claude Code session. If the
+      session or the machine shuts down, restart it with
+      "cd experiments/content_matched && bash run_overnight.sh". It is resumable, so nothing is
+      lost.
+
+(4) PLAN FOR 2026-12-13, in order:
+    (a) finish gpt-oss-120b and Qwen train/val data;
+    (b) train detectors on the NEW data:
+          - train on scratch -> test on polish/rewrite;
+          - train on all levels;
+          - cross-generator gpt-oss-120b <-> Qwen (main cross-family analysis);
+          - held-out gpt-oss-20b (+ Gemma if any);
+    (c) merge the Fast-DetectGPT (Colab) results;
+    (d) final RESULTS_SUMMARY.txt + README.
+
+-----------------------------------------------------------------------------------------------
+[2026-12-12 20:00 PKT] FAST-DETECTGPT (gpt-neo-2.7B, Colab) MERGED; scoring-model
+  contamination finding; typography artefact; Phi-3 notebook + contamination checks
+-----------------------------------------------------------------------------------------------
+Input (from the person running the experiment): colab/fdg_scores_gpt-neo-2.7B.csv
+  - 1180/1180 rows, 1 NaN (a 1-token ALLaM text).
+  - Run on Colab: Tesla T4, fp32, torch 2.14.1+cu130, transformers 5.24.1.
+Verified locally:
+  - ids unique, none missing; every sha1 matches fdg_input.csv.
+  - The NaN row is cm_allam_7b_scratch_h0280 (n_tokens=1), which already fails the quality
+    filter.
+  - Merged by 06_analysis.py: 943 test scores, threshold 1.0686 (95th percentile of 236 non-test
+    human emails).
+
+RESULTS (main analysis, pooled gpt-oss-120b + Qwen3, 108 texts / 58 emails per level; cluster
+  bootstrap CIs):
+  Pooled AUROC:
+    scratch 0.511 [0.417-0.606]
+    polish  0.560 [0.510-0.613]
+    rewrite 0.405 [0.331-0.483]   (the whole CI is below 0.5)
+  Per-generator AUROC:
+                           scratch  rewrite  polish
+    gpt_oss_120b            0.513    0.382    0.502
+    qwen3_27b               0.508    0.430    0.620
+    gpt_oss_20b (HO)        0.522    0.433    0.570
+    allam_7b (excl.)        0.491    0.368    0.420
+    default-effort archive  0.440    0.328    0.551
+  FPR on the 60 human test emails: 10.0% (6/60) [3.3-18.3], although the threshold targets 5%.
+    The test human emails score higher than the non-test human emails (mean criterion -0.35 vs
+    -0.55).
+  Detection at that threshold: scratch 7.4%, rewrite 6.5%, polish 14.8%.
+  Mean criterion of the AI texts: gpt_oss_120b -0.54, qwen3_27b -0.28, gpt_oss_20b -0.41. This is
+    at the human level; Fast-DetectGPT normally puts machine text well above human text.
+  This CONFIRMS the observation reported by the person running the experiment: AUROC about 0.5
+    everywhere, polish slightly above scratch, rewrite below human (0.33-0.43 per generator).
+
+FINDING (written to RESULTS_SUMMARY as key finding 2 + a "SCORING-MODEL CONTAMINATION" section):
+  Leading hypothesis: GPT-Neo was trained on the Pile (Gao et al. 2020, arXiv:2101.00027), which
+  includes the Enron Emails corpus. AESLC (our human source) is built from Enron emails, so the
+  human test emails are probably in the scorer's training data, and memorisation inflates their
+  likelihood.
+  Labelled as a HYPOTHESIS, not shown yet. It will be tested by:
+    (a) the contamination check: the mean per-token log-likelihood gap;
+    (b) Phi-3 re-scoring.
+
+ADDITIONAL FINDING: typography artefact. It matters for tomorrow's training:
+  - Share of texts containing any non-ASCII character:
+      human emails  0.0% (AESLC text is pure ASCII)
+      gpt_oss_120b 82.8%, gpt_oss_20b 70.6%, default-effort archive 78.2%
+      qwen3_27b    27.2%, allam_7b 17.4% (mostly Arabic)
+  - Top characters: ’ (536), U+202F narrow no-break space (495), U+2011 non-breaking hyphen (427),
+    – (149).
+  - Effect on Fast-DetectGPT: within gpt-oss, more non-ASCII goes with LOWER scores (Spearman
+    -0.19 for gpt_oss_120b, -0.28 for the archive, -0.02 for gpt_oss_20b). Qwen (mostly ASCII)
+    is also at AUROC about 0.5, so typography is at most a PARTIAL cause.
+  - RISK: a trained detector can use non-ASCII typography as a shortcut, since humans never have
+    it. Before training on the new data tomorrow, typography should be normalised for ALL texts
+    (decision pending).
+  - The TF-IDF results so far may already be affected through tokenisation, e.g. "don’t" vs
+    "don't". To check tomorrow.
+
+INPUT CSV v2: colab/fdg_input.csv now also has text_norm and sha1_norm.
+  - text_norm maps ’‘ -> ', “” -> ", U+202F/U+00A0/U+2009 -> space, U+2011/U+2010/–/— -> -,
+    … -> ..., • -> -.
+  - Changed rows: 458 of 1180 (gpt_oss_120b 149, archive 129, gpt_oss_20b 126, qwen 49,
+    allam 5). Only Arabic remains non-ASCII.
+  - ids, text and sha1 are UNCHANGED, so the gpt-neo-2.7B v1 results stay valid.
+  - The previous file is kept as colab/fdg_input_v1_before_text_norm.csv.
+
+NOTEBOOKS: generated by colab/make_notebooks.py from one shared set of cells:
+  colab/fast_detectgpt_phi3.ipynb  (NEW)
+    - microsoft/Phi-3-mini-4k-instruct, fp16, attn_implementation="eager" (no flash-attn on a
+      T4).
+    - Raw text, no chat template; 512-token truncation.
+    - Output: fdg_scores_phi-3-mini-4k.csv and contamination_phi-3-mini-4k.csv.
+  colab/fast_detectgpt.ipynb  (now v2 for gpt-neo-2.7B)
+    - Output fdg_scores_gpt-neo-2.7B_v2.csv; it must reproduce v1's score column, checked at
+      merge.
+    - The notebook actually run for v1 is kept as colab/fast_detectgpt_v1_as_run.ipynb.
+  Both notebooks:
+    - verify the sha1 of text AND text_norm after upload;
+    - score text and text_norm; store mean per-token log-likelihood (mean_ll);
+    - abort if the smoke test gives NaN/inf (fp16 overflow guard);
+    - checkpoint every 100 rows;
+    - report AUROC for score and score_norm;
+    - contamination cell: mean_ll of the 296 Enron human emails vs each generator/level, and vs
+      control_texts.csv if uploaded (else "SKIPPED"), with gap = Enron minus group.
+  Contamination check, modern control: NO modern non-Enron human workplace texts are available
+    locally. HC3 does not qualify (Q&A, not email, partly Pile-derived), so per the instruction
+    that part is SKIPPED and reported as skipped, unless control_texts.csv is uploaded on Colab.
+  VERIFIED by local CPU dry-runs on 24 rows:
+    - GPT-Neo: hf-internal-testing/tiny-random-GPTNeoForCausalLM.
+    - Phi-3: no public tiny Phi-3 test model exists under that id, so a tiny random Phi3 model
+      was built locally with the REAL Phi-3 tokenizer (vocab 32011). This tests the tokenizer,
+      the Phi3 code path and eager attention.
+    - Upload checks, scoring of both columns, contamination table with a 2-text control, and
+      output files all work.
+    - fp16 itself cannot be tested on CPU; the notebook's smoke-test guard covers it on the GPU.
+  BUG found by the dry-run and fixed: the Enron group label was hard-coded "(n=296)". It now
+    uses the actual count.
+
+06_analysis.py:
+  - Generic Fast-DetectGPT loader: one detector per colab/fdg_scores_<model>.csv (fdg_<model>)
+    plus fdg_<model>_norm when score_norm is present.
+  - gpt-neo v2 replaces v1 after a printed reproduction check.
+  - Detector renamed "fastdetectgpt" -> "fdg_gpt-neo-2.7B".
+  - Key finding 2 and the contamination section are generated from the data.
+  - Phi-3 and the v2 results will merge automatically when their files are placed in colab/.
+
+Generation: the overnight supervisor is running (pass 1 since 19:33). gemma4_31b produced its
+  FIRST test record (1/180) on this pass.
+
+-----------------------------------------------------------------------------------------------
+[2026-12-12 20:05 PKT] DATA CLEANING: typography normalisation (MAIN) vs raw
+  (SENSITIVITY); original detector re-run; key finding 1 updated
+-----------------------------------------------------------------------------------------------
+Decision (from the person running the experiment): ASCII-normalise ALL texts for every detector
+  that is trained or evaluated (main analysis); report un-normalised results as a sensitivity
+  analysis; re-run the leak-free original detector tonight; record the non-ASCII counts as a
+  data-cleaning step for the Methods section.
+
+METHODS (data-cleaning step):
+  - New module: src/textnorm.py. normalize() maps:
+      ’ ‘ -> '
+      “ ” -> "
+      U+202F narrow no-break space, U+00A0 no-break space, U+2009 thin space -> space
+      U+2011 non-breaking hyphen, U+2010 hyphen, – en dash, — em dash -> -
+      … -> ...
+      • -> -
+    Letters are NEVER changed.
+  - It is applied to every text, human or AI, in the content-matched corpus AND in the original
+    corpus used to train the original detector.
+  - The mapping is identical to colab/fdg_input.csv's text_norm. Verified: equal for all 1180
+    rows, and all 944 test rows match the corpus by sha1 in both the raw and normalised forms.
+
+NON-ASCII COUNTS (texts with >= 1 non-ASCII character BEFORE normalisation; source:
+  tables/typography_normalisation.csv):
+  content-matched corpus:
+    human                        0/296  (0.0%)
+    gpt_oss_120b               175/211 (82.9%)  825 chars mapped; 6 still non-ASCII
+    gpt_oss_120b_default_eff.  129/166 (77.7%)  575 chars mapped; 3 left
+    gpt_oss_20b                127/180 (70.6%)  506 chars mapped; 3 left
+    qwen3_27b                   56/211 (26.5%)  131 chars mapped; 0 left
+    allam_7b                    34/195 (17.4%)  9 chars mapped; 29 left (Arabic)
+    gemma4_31b                   0/1
+  original corpus (own_corpus, the original paper's data):
+    human                        0/296  (0.0%)
+    gpt_oss_120b               115/150 (76.7%)  446 chars mapped
+    qwen3_27b                   90/146 (61.6%)  218 chars mapped
+  Most frequent characters: ’, U+202F, U+2011, –.
+  Left after normalisation, by design: content symbols in 6 gpt-oss texts in total, namely
+    → (4), é (6), ° (3), × (2) [character occurrences]; and ALLaM's Arabic, which is handled by
+    the quality filter's non_english rule.
+  NOTE for the paper: the ORIGINAL paper corpus has the same artefact (0% human vs 62-77% AI
+    texts containing typographic Unicode). The root pipeline was NOT modified. This is a caveat
+    for the original results.
+
+CODE CHANGES:
+  - 02_build_corpus.py: text = normalised (MAIN), new column text_raw = un-normalised. Quality
+    rules are evaluated on text; verdicts are identical to before, as the mapping changes no
+    letters or word boundaries. It writes tables/typography_normalisation.csv.
+  - 03_detect_original.py: MAIN detectors (orig_base_noleak, orig_extended_noleak,
+    orig_base_published) are trained on the normalised original corpus and tested on
+    normalised text. SENSITIVITY detectors (*_raw) are trained and tested on raw text, i.e.
+    exactly the earlier setup.
+  - 06_analysis.py:
+      * Key finding 1 is now a side-by-side table (normalised vs un-normalised).
+      * New section "TYPOGRAPHY NORMALISATION" with the counts and the main-vs-raw comparison
+        for every detector.
+      * Fast-DetectGPT naming: fdg_<model> = normalised (MAIN; needs score_norm from the v2 /
+        Phi-3 notebooks), fdg_<model>_raw = un-normalised.
+      * The current gpt-neo-2.7B v1 scores are un-normalised. Key finding 2 is therefore labelled
+        "[UN-NORMALISED text; normalised scores pending]" (SUPERSEDES the unlabeled wording in the
+        19:5x entry; the numbers are unchanged).
+      * Sha1 checks: raw scores are checked against text_raw, normalised scores against text.
+      * Post-hoc polish sensitivity and the per-detector tables show MAIN detectors only.
+  - 05_glitch_check.py re-run on normalised text: rates essentially unchanged; small shifts
+    come from the additional val data.
+
+RESULT: KEY FINDING 1 (orig_base_noleak, pooled gpt-oss-120b + Qwen3, 108 texts / 58 emails
+  per level):
+                        normalised (MAIN)       un-normalised (SENSITIVITY)
+    scratch             73.1% [62.6-83.0]       73.1% [62.6-83.0]
+    rewrite              3.7% [0.9-7.5]          3.7% [0.9-7.5]
+    polish               0.0% [0.0-5.0*]         0.0% [0.0-5.0*]
+    FPR (0/60)           0.0% [0.0-4.9*]         0.0% [0.0-4.9*]
+    AUROC                scratch 0.990, rewrite 0.781, polish 0.512 (identical in both)
+  The identical numbers were VERIFIED, not assumed:
+    - Raw vs normalised text differs for 441 scored test texts.
+    - orig_base_noleak: max |score difference| = 0. TF-IDF's default token pattern (\b\w\w+\b)
+      treats all the mapped characters as separators, so the feature vectors are
+      byte-identical.
+    - orig_extended_noleak: max |diff| 0.036, mean 9e-5 on changed texts. The stylometric
+      features see the mapping only through character length (e.g. … -> ...). No prediction
+      changed: 76.9 / 29.6 / 9.3% in both.
+    - orig_base_published: identical.
+  Interpretation: the typography artefact did NOT drive the original word-level detector's
+    results. A character-level or punctuation-aware detector WOULD be exposed to it, which is why
+    normalisation stays the main setting for all detectors trained tomorrow.
+
+-----------------------------------------------------------------------------------------------
+[2026-12-12 20:27 PKT] PHI-3 + GPT-NEO v2 COLAB RESULTS MERGED; contamination test;
+  sampling-temperature alternative; key finding 2 rewritten
+-----------------------------------------------------------------------------------------------
+Inputs (from the person running the experiment), placed in colab/:
+  - fdg_scores_phi-3-mini-4k.csv
+  - contamination_phi-3-mini-4k.csv
+  - fdg_scores_gpt-neo-2.7B_v2.csv
+  - contamination_gpt-neo-2.7B_v2.csv
+  All are 1180 rows, no duplicate ids. Each score file has 1 NaN on cm_allam_7b_scratch_h0280,
+  the same 1-token text that already fails the quality filter.
+  Run on a Tesla T4: Phi-3 fp16, GPT-Neo fp32; torch 2.14.1+cu130, transformers 5.24.1.
+  No branch or code changes were requested; only merging plus analysis code in this experiment.
+
+1. REPRODUCTION. GPT-Neo v2 'score' column (un-normalised text) vs v1:
+   - 1180/1180 rows matched; sha1 identical.
+   - max |difference| = 0.000 (exact), Pearson 1.000000; the same NaN row.
+   v2 therefore replaces v1 in the analysis, and v1 is kept on disk.
+
+2. FAST-DETECTGPT AUROC (main analysis, cluster bootstrap over source emails, 5000 resamples).
+   Pooled gpt-oss-120b + Qwen3, 108 texts / 58 emails per level:
+                         scratch            rewrite            polish             FPR (60 human)
+   GPT-Neo  normalised   0.558 [0.47-0.65]  0.465 [0.39-0.55]  0.621 [0.57-0.68]  6/60 = 10.0%
+   GPT-Neo  raw          0.511 [0.42-0.61]  0.405 [0.33-0.48]  0.560 [0.51-0.61]  6/60
+   Phi-3    normalised   0.562 [0.46-0.66]  0.528 [0.45-0.61]  0.685 [0.62-0.75]  4/60 =  6.7%
+   Phi-3    raw          0.545 [0.44-0.65]  0.492 [0.41-0.57]  0.644 [0.58-0.71]  4/60
+   Thresholds (95th percentile of 236 non-test human emails): GPT-Neo 1.0686, Phi-3 0.2077.
+     Raw and normalised thresholds are identical because the human emails are pure ASCII.
+   The full generator x level table (4 detectors) is in RESULTS_SUMMARY ("FAST-DETECTGPT AUROC")
+     and tables/prelim_detection_rates.csv.
+   Typography effect: normalising RAISES AUROC for gpt-oss text, e.g. gpt_oss_120b polish with
+     GPT-Neo goes 0.502 -> 0.622. Qwen and ALLaM barely change (little typography to remove).
+     So, unlike the TF-IDF detector, Fast-DetectGPT WAS affected by the typography artefact. This
+     supports the main = normalised decision.
+   SUPERSEDES the raw-only Fast-DetectGPT numbers in key finding 2 from the 19:5x and 20:0x
+     entries. Those numbers are unchanged but are now the SENSITIVITY row.
+
+3. CONTAMINATION TEST: new script src/07_contamination.py, output tables/contamination_test.csv.
+   Measure: mean per-token log-likelihood (nats) on normalised text; the same main sample (60
+     human test emails, 108 AI texts per level); cluster bootstrap over the 60 sources.
+   Tokenisers differ, so each model is only compared with itself:
+     gap = ll(Enron) - ll(AI)
+     DiD = gap(GPT-Neo) - gap(Phi-3); contamination predicts DiD > 0
+                 GPT-Neo gap            Phi-3 gap              DiD
+     scratch     +0.091 [-0.067,+0.250]  -0.794 [-0.939,-0.652]  +0.885 [+0.783,+0.994]
+     rewrite     +0.265 [+0.046,+0.490]  -0.074 [-0.286,+0.131]  +0.338 [+0.252,+0.429]
+     polish      -0.137 [-0.190,-0.080]  -0.255 [-0.329,-0.187]  +0.118 [+0.077,+0.165]
+   Paired memorisation test, ll(original email) - ll(its polish version):
+     GPT-Neo -0.154 [-0.200,-0.106]; Phi-3 -0.275 [-0.337,-0.218]; DiD +0.121 [+0.082,+0.166]
+   Raw-text results are similar, e.g. scratch DiD +0.803 [0.694, 0.921].
+   Mean ll of the Enron test emails: GPT-Neo -3.095, Phi-3 -3.143 (not comparable across
+     tokenisers).
+   The notebook contamination tables (contamination_*.csv) agree in direction. They use raw text
+     and ALL test rows, including quality failures, and all 296 Enron emails, so their numbers
+     differ slightly. 07_contamination.py is the analysis of record.
+   Modern non-Enron human control: SKIPPED (none uploaded, none available locally); the files say
+     "SKIPPED: no control_texts.csv uploaded".
+   VERDICT: WEAKENS the contamination hypothesis as the explanation for Fast-DetectGPT's failure.
+     For: DiD > 0 at every level with CIs excluding 0, the predicted direction.
+     Against:
+       (a) under GPT-Neo the verbatim original is LESS likely than its light edit, so there is no
+           memorisation signature;
+       (b) the decisive prediction fails: the non-Pile scorer gives the same scratch AUROC
+           (0.562 vs 0.558);
+       (c) the large scratch DiD is driven by AI text being much more likely under Phi-3, which
+           cannot be separated from Enron familiarity without a modern human control.
+     A small GPT-Neo/Enron familiarity effect remains possible but is unconfirmed.
+   SUPERSEDES the "leading hypothesis" wording of the 19:5x entry; contamination is now
+     demoted to a weakened hypothesis.
+   EXPLORATORY (not pre-specified; numbers hard-coded in 06_analysis.py text): plain mean
+     log-likelihood used as a detector, pooled AUROC polish/rewrite/scratch:
+       GPT-Neo 0.573 / 0.454 / 0.477
+       Phi-3   0.621 / 0.556 / 0.832
+     Under Phi-3 a likelihood signal exists for scratch text, but the Fast-DetectGPT curvature
+     score (0.562) loses it.
+
+4. SAMPLING SETTINGS (alternative explanation):
+   - 01_generate_variants.py sends only model + messages + gen params. gen_params in the cache:
+     gpt_oss_120b {"reasoning_effort":"low"} (212 records in generations.jsonl); gpt_oss_20b the
+     same (180); qwen3_27b {} (496); allam_7b {} (387); gemma4_31b {} (1). The
+     gpt_oss_120b_default_effort archive {} is unused; so are the backup/dry-run caches.
+   - temperature / top_p were NEVER set. Provider documented defaults:
+       Groq (console.groq.com/docs/api-reference): temperature "Defaults to 1", top_p
+         "Defaults to 1". Applies to gpt-oss-120b, gpt-oss-20b, Qwen3, ALLaM.
+       OpenRouter (openrouter.ai/docs/api-reference/parameters): 1.0 / 1.0 listed as conventional
+         values, not injected, so Gemma (1 record) used its upstream provider default.
+     These values are INFERRED from documentation; the API responses do not echo sampling
+     parameters.
+   - The ORIGINAL paper corpus (root src/06_build_corpus.py) also set no temperature (only
+     max_tokens 600 on one path), so the same defaults apply there.
+   - Temperature 1.0 / top_p 1.0 means untruncated sampling. This lowers likelihood and the
+     sampling-discrepancy score, so it is a COMPETING explanation for Fast-DetectGPT's failure.
+     It fits the Phi-3 pattern (likelihood separates scratch, curvature does not). UNTESTED:
+     temperature was not varied.
+
+5. RESULTS_SUMMARY (06_analysis.py):
+   - Key finding 2 rewritten: both scorers, normalised (main) AUROC with CIs and FPR; raw as
+     sensitivity; the contamination verdict and the temperature alternative.
+   - New sections: FAST-DETECTGPT AUROC (generator x level x 4 detectors), SCORING-MODEL
+     CONTAMINATION TEST (with verdict), SAMPLING SETTINGS.
+   - The previous contamination section was replaced.
+   - Run order for regeneration: 05_glitch_check -> 07_contamination -> 06_analysis. 06 reads
+     tables/contamination_test.csv; numbering is by creation, not run order.
+
+-----------------------------------------------------------------------------------------------
+[2026-12-12 20:30 PKT] PRE-REGISTRATION: temperature ablation (planned BEFORE any t=0.7 output exists)
+-----------------------------------------------------------------------------------------------
+Decided by the person running the experiment; written here before generation starts. At this
+moment no gpt_oss_20b_t07 record exists.
+Question: is temperature-1.0 / top_p-1.0 sampling why Fast-DetectGPT fails on these emails?
+Design:
+  - Generator: gpt_oss_20b_t07. Same model as the held-out gpt_oss_20b (openai/gpt-oss-20b via
+    Groq). That model has its own quota, so training generation is not affected.
+  - Parameters, EXPLICITLY sent and logged per record: temperature 0.7, top_p 0.9,
+    reasoning_effort low. Comparator gpt_oss_20b: temperature 1.0, top_p 1.0 (Groq documented
+    defaults, not sent) and reasoning_effort low.
+  - Emails: the same 60 test emails x 3 levels (polish / rewrite / scratch). Same prompts and the
+    same prompt-style assignment (stable hash per source), same quality filter.
+  - Scoring: Colab, Phi-3-mini-4k-instruct, ASCII-normalised text (main). GPT-Neo is scored too,
+    as secondary.
+  - Comparison: on the same source emails (sources with a complete quality-ok triple for BOTH
+    gpt_oss_20b and gpt_oss_20b_t07), against the same 60 human test emails.
+    Per level: Fast-DetectGPT AUROC and plain mean-log-likelihood AUROC, each with a cluster
+    bootstrap CI over source emails, plus the t07 - t10 AUROC difference with a paired cluster
+    bootstrap CI.
+PRE-SPECIFIED PREDICTION:
+  - If temperature explains the failure, the Fast-DetectGPT (Phi-3) SCRATCH AUROC should rise
+    noticeably at t=0.7 compared with t=1.0 (0.573 [0.47-0.68] at the 20:2x merge).
+  - Operationalised as: the paired difference's 95% CI excludes 0 and the point estimate is
+    >= +0.10.
+  - Otherwise: no support (CI includes 0) or inconclusive (CI excludes 0 but the gain is < 0.10).
+  - Polish and rewrite are reported too, but the prediction concerns scratch.
+EXPLORATORY additions (chosen AFTER seeing results, labelled exploratory):
+  - Zero-shot baselines for both scoring models: plain mean log-likelihood, and log-rank (mean
+    log of each observed token's rank under the scoring model; lower = more AI-like).
+  - A RESULTS_SUMMARY table comparing detector families by level: TF-IDF base, Fast-DetectGPT
+    (Phi-3), log-likelihood (Phi-3).
+SAMPLING-PARAMETER POLICY from now on:
+  - Every generation call explicitly sends AND logs temperature and top_p.
+  - Current generators stay at temperature 1.0 / top_p 1.0, now sent explicitly. For Groq these
+    equal the documented defaults the earlier records used, so the data stay consistent.
+  - Earlier records had no explicit values. They are recorded as temperature 1.0 / top_p 1.0
+    with sampling_source = "Groq documented default (not sent)".
+
+-----------------------------------------------------------------------------------------------
+[2026-12-12 20:35 PKT] TEMPERATURE ABLATION started; explicit sampling params; zero-shot baselines;
+  detector-family table; notebooks v3; contamination shortened
+-----------------------------------------------------------------------------------------------
+Generation:
+  - gpt_oss_20b_t07 started right after the pre-registration entry.
+  - Command: 01_generate_variants.py --generators gpt_oss_20b_t07 --cache
+    generations_heldout_gpt_oss_20b_t07.jsonl --patient-minutes 20
+    Log: logs/ablation_t07_<ts>.log
+  - Verified on the first record: gen_params = {"reasoning_effort": "low", "temperature": 0.7,
+    "top_p": 0.9}.
+  - Uses the same seeded test-email order as gpt_oss_20b (the held-out permutation).
+  - Quota: openai/gpt-oss-20b had used 73,152 of 200,000 tokens today over 180 calls, mean 406
+    tokens/call. Another 180 calls (about 73K) fit.
+  - Token ledger fix: it now sums ALL cache/generations*.jsonl + archive_*.jsonl per model, so
+    two caches using one model (gpt_oss_20b and _t07) are both counted.
+  - Not affected: the overnight supervisor names its generators explicitly (gpt_oss_120b
+    qwen3_27b; gemma4_31b).
+
+Sampling policy (01_generate_variants.py):
+  - T10 = {temperature 1.0, top_p 1.0} is added to the params of gpt_oss_120b, qwen3_27b,
+    allam_7b, gpt_oss_20b and gemma4_31b. Every new call sends these values explicitly and stores
+    them in gen_params.
+  - Takes effect from the supervisor's NEXT hourly pass. The pass that started at 19:33 runs with
+    the code loaded then and sends no values.
+  - Gemma: explicit 1.0 may differ from OpenRouter's earlier upstream default. This affects only
+    the 1 existing record, which is labelled "unknown".
+
+02_build_corpus.py: new columns temperature, top_p, sampling_source:
+  - "explicit (sent)" when gen_params contains the values;
+  - "Groq documented default (not sent)" -> 1.0 / 1.0;
+  - "OpenRouter upstream default (not sent, unknown)" -> NaN.
+  Counts at this rebuild:
+    allam 195, gpt_oss_120b 212, default-effort archive 166, gpt_oss_20b 180, qwen 360:
+      Groq default -> 1.0/1.0
+    gemma 1: unknown
+    gpt_oss_20b_t07 10 (at that time): explicit 0.7/0.9
+
+Notebooks v3 (colab/make_notebooks.py):
+  - The criterion also returns log_rank: mean over tokens of log(rank of the observed token),
+    where rank 1 = the model's argmax.
+  - New output columns log_rank and log_rank_norm.
+  - Output files: fdg_scores_gpt-neo-2.7B_v3.csv and fdg_scores_phi-3-mini-4k_v3.csv.
+  - The v2 notebooks as run are kept as *_v2_as_run.ipynb.
+  - CPU dry-run (tiny GPT-Neo): finite outputs. On greedy-generated ids every generated token has
+    rank 1, so the rank code is correct. The 2 prompt tokens rank 745 / 912, which is expected:
+    they were not generated.
+
+New src/08_export_fdg_input.py:
+  - Appends new test texts to colab/fdg_input.csv and leaves existing rows byte-identical.
+  - Refuses to run if an existing row no longer matches the corpus by sha1.
+  - Keeps the previous file as fdg_input_before_<gens>.csv.
+
+06_analysis.py:
+  - Versioned loader: the newest file per scoring model is used (v3 > v2 > v1). Older versions
+    are checked against it on shared rows (max |diff| printed).
+  - Detector families per model:
+      fdg_     Fast-DetectGPT (pre-specified)
+      ll_      mean log-likelihood (EXPLORATORY)
+      logrank_ minus the mean log-rank (EXPLORATORY)
+    Each comes as normalised (main) and _raw (sensitivity).
+  - New sections:
+      "DETECTOR FAMILIES BY LEVEL": TF-IDF base / FDG Phi-3 / LL Phi-3 / log-rank Phi-3, with
+        the GPT-Neo equivalents.
+      "TEMPERATURE ABLATION": paired cluster bootstrap, using the same resampling matrix for both
+        temperatures; the pre-specified verdict rule is coded as logged; writes
+        tables/temperature_ablation.csv.
+  - Contamination section shortened, as agreed, to "tested and largely unsupported" plus the
+    key numbers. The full numbers stay in tables/contamination_test.csv and the 20:2x entry.
+  - SUPERSEDES the hard-coded exploratory log-likelihood AUROCs of the 20:2x entry; they are now
+    computed by the ll_ detectors (same values: Phi-3 scratch 0.832).
+
+Exploratory baselines so far (pooled main, normalised; log-rank pending the v3 Colab run):
+  log-likelihood, Phi-3:   scratch 0.832 [0.78-0.88], rewrite 0.556 [0.48-0.64],
+                           polish 0.621 [0.59-0.67]; FPR 3/60
+  log-likelihood, GPT-Neo: scratch 0.477 [0.40-0.55], rewrite 0.454 [0.37-0.53],
+                           polish 0.573 [0.54-0.61]; FPR 2/60
+
+-----------------------------------------------------------------------------------------------
+[2026-12-12 20:40 PKT] TEMPERATURE ABLATION: generation complete; Colab input exported
+-----------------------------------------------------------------------------------------------
+gpt_oss_20b_t07:
+  - 180/180 test records (60 emails x 3 levels), finished at 20:39 PKT; 0 errors, 0 retries.
+  - openai/gpt-oss-20b tokens today: 144,740 of 200,000 (the t07 run used about 71.6K).
+  - Cache: cache/generations_heldout_gpt_oss_20b_t07.jsonl.
+  - Every record has gen_params {"reasoning_effort": "low", "temperature": 0.7, "top_p": 0.9};
+    corpus sampling_source = "explicit (sent)".
+  Quality filter: overall fail 4.4%, worst level 10.0% -> PASS. Complete triples: 52 (vs 55 for
+    gpt_oss_20b). Paired ablation sample (complete at BOTH temperatures): 50 source emails.
+  Typography: 121/180 texts (67.2%) contained non-ASCII before normalisation (gpt_oss_20b:
+    70.6%); 3 texts keep non-ASCII content symbols.
+  Glitch rates (polish / rewrite / scratch): 0% / 5.0% / 1.7% (gpt_oss_20b: 0% / 1.7% / 0%).
+Re-run: 02_build_corpus, 05_glitch_check, 03_detect_original (now 1040 scored test texts,
+  including t07), 08_export_fdg_input, 06_analysis.
+  No existing result changed: t07 is outside every pooled, held-out and generator table and
+  appears only in the TEMPERATURE ABLATION section.
+colab/fdg_input.csv:
+  - 1180 -> 1360 rows (+180 t07 test rows: 60 per level). The existing rows were verified
+    byte-identical against the corpus before appending.
+  - Previous file kept as colab/fdg_input_before_gpt_oss_20b_t07.csv.
+NEXT (the person running the experiment, on Colab):
+  - Run colab/fast_detectgpt_phi3.ipynb (v3) and colab/fast_detectgpt.ipynb (v3) on the new
+    fdg_input.csv.
+  - Return fdg_scores_phi-3-mini-4k_v3.csv and fdg_scores_gpt-neo-2.7B_v3.csv to colab/.
+  - The ablation verdict and the log-rank rows will fill in automatically after 06_analysis.
+
+-----------------------------------------------------------------------------------------------
+[2026-12-12 21:22 PKT] v3 COLAB SCORES MERGED; TEMPERATURE ABLATION RESULT; log-rank baselines
+-----------------------------------------------------------------------------------------------
+Inputs (from the person running the experiment), placed in colab/:
+  - fdg_scores_phi-3-mini-4k_v3.csv: Phi-3 fp16, T4, finished 21:04.
+  - fdg_scores_gpt-neo-2.7B_v3.csv: GPT-Neo fp32, T4, finished 21:15.
+  Both files: 1360 rows, ids = fdg_input.csv, sha1 and sha1_norm all match. Each has 1 NaN on
+  cm_allam_7b_scratch_h0280, as before. The 180 t07 rows have no NaN.
+
+1. REPRODUCTION on the original 1180 rows: max |difference| = 0 on score, score_norm, mean_ll,
+   mean_ll_norm, n_tokens and n_tokens_norm, for both models.
+     Phi-3 v3 vs v1; GPT-Neo v3 vs v2 and vs v1.
+   v3 is now the file used for both models.
+
+2. BUG fixed: 06_analysis.py crashed at the ablation verdict. k.diff resolved to the pandas
+   Series.diff METHOD, not the 'diff' column; k["diff"] is now used. The crash happened before
+   RESULTS_SUMMARY was written, so no wrong verdict was ever produced.
+
+3. TEMPERATURE ABLATION, the pre-registered test exactly as specified:
+   - gpt-oss-20b, 50 source emails with complete quality-ok triples at both settings, vs the
+     60 human test emails.
+   - Fast-DetectGPT, Phi-3, ASCII-normalised text, SCRATCH:
+       T=1.0/top_p=1.0  AUROC 0.553 [0.44-0.66]
+       T=0.7/top_p=0.9  AUROC 0.718 [0.62-0.81]
+       paired difference +0.165 [95% CI +0.077, +0.247]
+   - The CI excludes 0 and the gain is >= +0.10, so by the pre-registered rule: temperature
+     explanation SUPPORTED.
+   Secondary / exploratory rows (paired difference, 0.7 - 1.0):
+     FDG Phi-3:          rewrite -0.035 [-0.089, +0.018]; polish +0.014 [-0.021, +0.049]
+     LL Phi-3:           scratch +0.026 [-0.012, +0.065] (0.839 -> 0.865); rewrite -0.023; polish +0.003
+     log-rank Phi-3:     scratch +0.021 [-0.027, +0.070] (0.838 -> 0.859)
+     FDG GPT-Neo:        scratch +0.073 [+0.012, +0.138] (0.563 -> 0.637); rewrite +0.018; polish -0.008
+     LL / log-rank GPT-Neo: all |difference| <= 0.017, CIs include 0
+   Reading:
+     - Only Fast-DetectGPT on scratch text responds to temperature. Likelihood-based scores
+       barely move, so the curvature signal is what high-temperature sampling erodes.
+     - Even at T=0.7, Fast-DetectGPT (0.718) is below plain log-likelihood (0.865).
+   Limits:
+     - One generator and one contrast; temperature and top_p changed TOGETHER and cannot be
+       separated.
+     - 50 paired emails.
+     - The main data stay at T=1.0, so the main Fast-DetectGPT results are unchanged; this
+       explains them, it does not replace them.
+   Output: tables/temperature_ablation.csv.
+
+4. DETECTOR FAMILIES. Pooled gpt-oss-120b + Qwen3, normalised text, AUROC [CI]; FPR on 60
+   human test emails:
+                                  scratch            rewrite            polish             FPR
+     TF-IDF base (leak-free)      0.990 [0.97-1.00]  0.781 [0.73-0.84]  0.512 [0.49-0.54]  0/60
+     Fast-DetectGPT, Phi-3        0.562 [0.46-0.66]  0.528 [0.45-0.61]  0.685 [0.62-0.75]  4/60
+     log-likelihood, Phi-3 (expl) 0.832 [0.78-0.88]  0.556 [0.48-0.64]  0.621 [0.59-0.67]  3/60
+     log-rank, Phi-3 (expl)       0.831 [0.78-0.88]  0.535 [0.46-0.62]  0.604 [0.58-0.64]  3/60
+     Fast-DetectGPT, GPT-Neo      0.558 [0.47-0.65]  0.465 [0.39-0.55]  0.621 [0.57-0.68]  6/60
+     log-likelihood, GPT-Neo      0.477 [0.40-0.55]  0.454 [0.37-0.53]  0.573 [0.54-0.61]  2/60
+     log-rank, GPT-Neo            0.472 [0.39-0.55]  0.441 [0.36-0.52]  0.566 [0.53-0.61]  1/60
+   Detection at threshold, Phi-3 log-rank: scratch 45.4%, rewrite 21.3%, polish 5.6%.
+   07_contamination.py re-run on the v3 files: identical numbers, since the shared rows are
+   identical.
+
+5. RESULTS_SUMMARY:
+   - Key finding 2 now states the ablation result.
+   - The ablation section now has every row, the verdict and the reading.
+   - The family table is complete.
+
+GENERATION STATUS (21:2x):
+  gpt_oss_120b: test 180/180, val 32/90, train 0/618.
+    STOPPED at about 19:35 by Groq's daily token limit (HTTP 429 at val h0075 scratch; about
+    175K of 200K tokens tracked). It resumes on a later supervisor pass when the quota frees.
+  qwen3_27b: test 180/180, val 90/90 COMPLETE, train 491/618; still running in supervisor pass 1.
+  gemma4_31b: test 1/180. OpenRouter upstream 429 ("temporarily rate-limited upstream"); the
+    supervisor keeps retrying.
+  gpt_oss_20b 180/180 and gpt_oss_20b_t07 180/180: complete. allam_7b: stopped (excluded).
+  The supervisor is still in pass 1 (started 19:33): each pass waits for its train process, and
+  Qwen is still generating.
+
+-----------------------------------------------------------------------------------------------
+[2026-12-12 21:30 PKT] END OF SESSION: overnight supervisor stopped; cache verified
+-----------------------------------------------------------------------------------------------
+Supervisor stopped at the request of the person running the experiment, who will restart it
+  manually from Git Bash.
+  - Stopped: the background task running run_overnight.sh.
+  - Checked: no python 01_generate_variants process and no run_overnight process remain.
+Cache integrity: every line of every cache/*.jsonl parses as JSON; 0 duplicate keys; every file
+  ends with a newline (no partially written record).
+    generations.jsonl                         1182 records
+      gpt_oss_120b  test 180, val 32
+      qwen3_27b     test 180, val 90, train 505
+      allam_7b      test 180, val 15
+    generations_heldout_gpt_oss_20b.jsonl      180
+    generations_heldout_gpt_oss_20b_t07.jsonl  180
+    generations_heldout_gemma.jsonl              1
+    archive_gpt_oss_120b_default_effort.jsonl  166
+    backup_before_effort_split_*.jsonl         531   (backup, unused)
+    dryrun_generations.jsonl                    45   (unused)
+Resume: from experiments/content_matched, run `bash run_overnight.sh`. It skips completed keys.
+  From its next run, calls send temperature 1.0 / top_p 1.0 explicitly.
+Remaining for 2026-12-13:
+  gpt_oss_120b  val 58 + train 618 calls (quota-bound: about 200K tokens/day)
+  qwen3_27b     train 113 calls
+  gemma4_31b    179 calls (upstream rate limit)
