@@ -1,0 +1,7 @@
+# Extra dependencies for the content-matched experiment, layered on top of the root
+# requirements.txt (install both: pip install -r requirements.txt -r experiments/content_matched/requirements.txt).
+python-dotenv
+spacy
+accelerate
+sentencepiece
+# after installing spacy: python -m spacy download en_core_web_sm

@@ -1,3 +1,7 @@
 .venv/
 __pycache__/
 data/raw/
+.env
+experiments/content_matched/.env
+experiments/content_matched/cache/
+experiments/content_matched/data/raw/
