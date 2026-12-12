@@ -1,0 +1,34 @@
+leading label lines stripped: 34
+placeholder-only lines removed: 228 lines in 154 records
+                  generator involvement  n  n_fail  fail_rate  median_len_ratio                                                         fail_reasons
+                   allam_7b      polish 65      13      0.200             1.190  placeholder=8; non_english=2; length_ratio_high=2; under_20_chars=1
+                   allam_7b     rewrite 65      24      0.369             1.600                   placeholder=17; length_ratio_high=6; non_english=1
+                   allam_7b     scratch 65      24      0.369             1.564 placeholder=13; non_english=7; length_ratio_high=2; under_20_chars=2
+               gpt_oss_120b      polish 66       0      0.000             0.987                                                                     
+               gpt_oss_120b     rewrite 66       5      0.076             0.937                                                        placeholder=5
+               gpt_oss_120b     scratch 65       0      0.000             1.000                                                                     
+gpt_oss_120b_default_effort      polish 56       0      0.000             1.000                                                                     
+gpt_oss_120b_default_effort     rewrite 55       3      0.055             0.920                                                        placeholder=3
+gpt_oss_120b_default_effort     scratch 55       2      0.036             1.012                                        under_20_chars=1; too_short=1
+                gpt_oss_20b      polish 60       0      0.000             1.000                                                                     
+                gpt_oss_20b     rewrite 60       4      0.067             0.937                                                        placeholder=4
+                gpt_oss_20b     scratch 60       2      0.033             1.000                                                        placeholder=2
+                  qwen3_27b      polish 66       0      0.000             1.000                                                                     
+                  qwen3_27b     rewrite 66       7      0.106             0.994               placeholder=4; length_ratio_low=2; length_ratio_high=1
+                  qwen3_27b     scratch 65       0      0.000             1.080                                                                     
+
+filter verdict (overall fail <= 15% and every level <= 25%):
+  allam_7b: overall fail 31.3%, worst level 36.9% -> FAIL
+  gpt_oss_120b: overall fail 2.5%, worst level 7.6% -> PASS
+  gpt_oss_120b_default_effort: overall fail 3.0%, worst level 5.5% -> PASS
+  gpt_oss_20b: overall fail 3.3%, worst level 6.7% -> PASS
+  qwen3_27b: overall fail 3.6%, worst level 10.6% -> PASS
+
+complete quality-ok triples by generator x split:
+split                        test  val
+generator                             
+allam_7b                       23    2
+gpt_oss_120b                   55    5
+gpt_oss_120b_default_effort    50    0
+gpt_oss_20b                    55    0
+qwen3_27b                      53    5

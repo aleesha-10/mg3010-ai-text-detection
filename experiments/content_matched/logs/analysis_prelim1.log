@@ -1,0 +1,89 @@
+Data as of: 2026-12-12 19:17 PKT, coverage (raw generated records): allam_7b test 180/180 val 13/90 train 0/618; gpt_oss_120b test 180/180 val 13/90 train 0/618; gpt_oss_120b_default_effort test 166/180 val 0/90 train 0/618; gpt_oss_20b test 180/180 val 0/90 train 0/618; qwen3_27b test 180/180 val 13/90 train 0/618
+
+*** PRELIMINARY *** -- generation is still running; numbers WILL change. Test split only.
+Detectors here are trained on the ORIGINAL paper corpus (not yet on content-matched data);
+the leave-one-generator-out main analysis needs train/val data and is NOT in this summary yet.
+
+SETUP
+  Test set: the 60 human emails of the original test split + AI versions of the same emails
+  (polish / rewrite / scratch), only sources with a complete quality-ok triple per generator.
+  orig_base_noleak / orig_extended_noleak: original paper detector, same pipeline & settings,
+    retrained WITHOUT the 35 original-train AI emails written for a test subject (leakage fix).
+  orig_base_published: as published (side comparison; subject-leaky for 45/60 test sources).
+  fastdetectgpt: zero-shot, gpt-neo-2.7B, threshold = 5% FPR on non-test human emails.  [PENDING: model still downloading]
+  detection rate = share of AI texts flagged (95% Wilson CI); FPR = share of human test emails flagged.
+
+DETECTOR orig_base_noleak   (FPR on human test emails: 0.0%, n=60)
+  generator                      level       n   detect           95% CI   AUROC
+  gpt_oss_120b                   polish     55     0.0%  [ 0.0%,  6.5%]   0.524
+  gpt_oss_120b                   rewrite    55     7.3%  [ 2.9%, 17.3%]   0.799
+  gpt_oss_120b                   scratch    55    72.7%  [59.8%, 82.7%]   0.985
+  qwen3_27b                      polish     53     0.0%  [ 0.0%,  6.8%]   0.500
+  qwen3_27b                      rewrite    53     0.0%  [ 0.0%,  6.8%]   0.762
+  qwen3_27b                      scratch    53    73.6%  [60.4%, 83.6%]   0.994
+  allam_7b                       polish     29     6.9%  [ 1.9%, 22.0%]   0.761
+  allam_7b                       rewrite    29     6.9%  [ 1.9%, 22.0%]   0.845
+  allam_7b                       scratch    29    41.4%  [25.5%, 59.3%]   0.972
+  gpt_oss_20b                    polish     55     0.0%  [ 0.0%,  6.5%]   0.518
+  gpt_oss_20b                    rewrite    55     5.5%  [ 1.9%, 14.9%]   0.795
+  gpt_oss_20b                    scratch    55    80.0%  [67.6%, 88.4%]   0.997
+  gpt_oss_120b_default_effort    polish     50     0.0%  [ 0.0%,  7.1%]   0.518  [archive: partial by design]
+  gpt_oss_120b_default_effort    rewrite    50     0.0%  [ 0.0%,  7.1%]   0.751  [archive: partial by design]
+  gpt_oss_120b_default_effort    scratch    50    82.0%  [69.2%, 90.2%]   0.984  [archive: partial by design]
+
+DETECTOR orig_base_published   (FPR on human test emails: 0.0%, n=60)
+  generator                      level       n   detect           95% CI   AUROC
+  gpt_oss_120b                   polish     55     0.0%  [ 0.0%,  6.5%]   0.530
+  gpt_oss_120b                   rewrite    55     9.1%  [ 3.9%, 19.6%]   0.804
+  gpt_oss_120b                   scratch    55    80.0%  [67.6%, 88.4%]   0.985
+  qwen3_27b                      polish     53     0.0%  [ 0.0%,  6.8%]   0.500
+  qwen3_27b                      rewrite    53     5.7%  [ 1.9%, 15.4%]   0.765
+  qwen3_27b                      scratch    53    83.0%  [70.8%, 90.8%]   0.994
+  allam_7b                       polish     29    10.3%  [ 3.6%, 26.4%]   0.763
+  allam_7b                       rewrite    29    24.1%  [12.2%, 42.1%]   0.840
+  allam_7b                       scratch    29    51.7%  [34.4%, 68.6%]   0.974
+  gpt_oss_20b                    polish     55     0.0%  [ 0.0%,  6.5%]   0.515
+  gpt_oss_20b                    rewrite    55     7.3%  [ 2.9%, 17.3%]   0.798
+  gpt_oss_20b                    scratch    55    83.6%  [71.7%, 91.1%]   0.996
+  gpt_oss_120b_default_effort    polish     50     0.0%  [ 0.0%,  7.1%]   0.520  [archive: partial by design]
+  gpt_oss_120b_default_effort    rewrite    50     4.0%  [ 1.1%, 13.5%]   0.760  [archive: partial by design]
+  gpt_oss_120b_default_effort    scratch    50    86.0%  [73.8%, 93.0%]   0.983  [archive: partial by design]
+
+DETECTOR orig_extended_noleak   (FPR on human test emails: 5.0%, n=60)
+  generator                      level       n   detect           95% CI   AUROC
+  gpt_oss_120b                   polish     55     9.1%  [ 3.9%, 19.6%]   0.565
+  gpt_oss_120b                   rewrite    55    27.3%  [17.3%, 40.2%]   0.729
+  gpt_oss_120b                   scratch    55    78.2%  [65.6%, 87.1%]   0.927
+  qwen3_27b                      polish     53     9.4%  [ 4.1%, 20.3%]   0.536
+  qwen3_27b                      rewrite    53    32.1%  [21.1%, 45.5%]   0.717
+  qwen3_27b                      scratch    53    75.5%  [62.4%, 85.1%]   0.938
+  allam_7b                       polish     29    37.9%  [22.7%, 56.0%]   0.784
+  allam_7b                       rewrite    29    48.3%  [31.4%, 65.6%]   0.849
+  allam_7b                       scratch    29    86.2%  [69.4%, 94.5%]   0.954
+  gpt_oss_20b                    polish     55     7.3%  [ 2.9%, 17.3%]   0.564
+  gpt_oss_20b                    rewrite    55    30.9%  [20.3%, 44.0%]   0.760
+  gpt_oss_20b                    scratch    55    74.5%  [61.7%, 84.2%]   0.947
+  gpt_oss_120b_default_effort    polish     50     8.0%  [ 3.2%, 18.8%]   0.529  [archive: partial by design]
+  gpt_oss_120b_default_effort    rewrite    50    24.0%  [14.3%, 37.4%]   0.693  [archive: partial by design]
+  gpt_oss_120b_default_effort    scratch    50    86.0%  [73.8%, 93.0%]   0.934  [archive: partial by design]
+
+QUALITY FILTER (tables/quality_filter.csv; generator passes if overall fail <= 15% and no level > 25%)
+  allam_7b                       overall fail 26.4%, worst level 35.9% -> FAIL
+  gpt_oss_120b                   overall fail  2.6%, worst level  7.8% -> PASS
+  gpt_oss_120b_default_effort    overall fail  3.0%, worst level  5.5% -> PASS
+  gpt_oss_20b                    overall fail  3.3%, worst level  6.7% -> PASS
+  qwen3_27b                      overall fail  3.6%, worst level 10.9% -> PASS
+
+FLAGS / CAVEATS
+  - allam_7b FAILS the quality filter on test data (placeholders inside the body, length overruns).
+    Rows shown are its quality-ok triples only and are NOT representative of the model; if the
+    verdict holds on train/val it is dropped from training. If retained: it is a small (7B),
+    Arabic-focused model (SDAIA).
+  - gpt_oss_20b is a held-out model from the SAME family as gpt_oss_120b (OpenAI): unseen model,
+    not an unseen family. gemma4_31b (unseen family) has produced no data so far (upstream 429).
+  - gpt_oss_120b_default_effort is the archived default-reasoning-effort run, side analysis only
+    (tables/prelim_effort_side.csv).
+  - Sign-off lines made only of placeholders ([Your Name] etc.) were removed from AI texts before
+    scoring; leading 'Email:'-style label lines too (see 02_build_corpus.py).
+  - Only 60 human test emails: one false positive = 1.7 percentage points of FPR.
+

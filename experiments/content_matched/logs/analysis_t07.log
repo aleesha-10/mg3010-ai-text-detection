@@ -1,0 +1,441 @@
+gpt-neo-2.7B: v2 vs v1 on 1180 shared rows, max |diff|: score 0.00e+00
+fdg_gpt-neo-2.7B_raw: 943 test scores (v2), threshold 1.0686 (EleutherAI/gpt-neo-2.7B, fp32)
+fdg_gpt-neo-2.7B: 943 test scores (v2), threshold 1.0686 (EleutherAI/gpt-neo-2.7B, fp32)
+fdg_phi-3-mini-4k_raw: 943 test scores (v1), threshold 0.2077 (microsoft/Phi-3-mini-4k-instruct, fp16)
+fdg_phi-3-mini-4k: 943 test scores (v1), threshold 0.2077 (microsoft/Phi-3-mini-4k-instruct, fp16)
+Data as of: 2026-12-12 20:40 PKT, coverage (raw generated records): allam_7b test 180/180 val 15/90 train 0/618; gemma4_31b test 1/180 val 0/90 train 0/618; gpt_oss_120b test 180/180 val 32/90 train 0/618; gpt_oss_120b_default_effort test 166/180 val 0/90 train 0/618; gpt_oss_20b test 180/180 val 0/90 train 0/618; gpt_oss_20b_t07 test 180/180 val 0/90 train 0/618; qwen3_27b test 180/180 val 90/90 train 157/618
+
+*** PRELIMINARY *** -- generation is still running; numbers WILL change. Test split only.
+Detectors here are trained on the ORIGINAL paper corpus (not yet on content-matched data);
+the cross-family main analysis (train gpt-oss-120b -> test Qwen and vice versa) needs
+train/val data and is NOT in this summary yet.
+
+KEY FINDINGS (numbered; main analysis, pooled over the main training generators
+gpt-oss-120b + Qwen3, sources with a complete quality-ok triple)
+  1. With the leak-free original paper detector (TF-IDF + LogReg), the share of AI emails
+     detected falls with less AI involvement. Pooled gpt-oss-120b + Qwen3, 108 texts from 58 source emails per level:
+                              MAIN: ASCII-normalised text      SENSITIVITY: un-normalised text 
+       detected, scratch       73.1% [62.6%-83.0%]              73.1% [62.6%-83.0%]            
+       detected, rewrite        3.7% [0.9%-7.5%]                 3.7% [0.9%-7.5%]              
+       detected, polish         0.0% [0.0%-5.0%*]                0.0% [0.0%-5.0%*]             
+       FPR, 60 human test       0.0% [0.0%-4.9%*] (0/60)         0.0% [0.0%-4.9%*] (0/60)      
+       AUROC, scratch         0.990 [0.975-0.999]              0.990 [0.975-0.999]             
+       AUROC, rewrite         0.781 [0.729-0.839]              0.781 [0.729-0.839]             
+       AUROC, polish          0.512 [0.488-0.542]              0.512 [0.488-0.542]             
+     Normalised = typographic Unicode mapped to ASCII in BOTH the training corpus and the test texts
+     (textnorm.py); un-normalised = as generated. Detection = share flagged at p >= 0.5, 5 seeds
+     averaged per text. CIs: cluster bootstrap over source emails (5000 resamples);
+     * = observed rate exactly 0, so the exact one-sided 95% upper bound (Clopper-Pearson,
+     n = number of source emails) is shown instead of the degenerate bootstrap interval.
+  2. Fast-DetectGPT (zero-shot) barely separates AI from human emails with EITHER scoring model.
+     Pooled gpt-oss-120b + Qwen3 AUROC [cluster-bootstrap 95% CI], ASCII-normalised text (main):
+                    scratch                 rewrite                 polish                FPR on 60 human test emails
+       gpt-neo-2.7B 0.558 [0.47-0.65]       0.465 [0.39-0.55]       0.621 [0.57-0.68]     10.0% (6/60) at the 5%-FPR calibration threshold
+       phi-3-mini-4k 0.562 [0.46-0.66]       0.528 [0.45-0.61]       0.685 [0.62-0.75]     6.7% (4/60) at the 5%-FPR calibration threshold
+     Un-normalised text (sensitivity) is LOWER for both, mostly through gpt-oss (see FAST-DETECTGPT
+     table): typographic Unicode lowers these scores. Scoring-model contamination was tested and
+     is largely unsupported (see SCORING-MODEL CONTAMINATION TEST). Sampling temperature 1.0 is the
+     competing explanation; it is tested by the pre-registered TEMPERATURE ABLATION below.
+
+DETECTOR FAMILIES BY LEVEL (pooled gpt-oss-120b + Qwen3, 108 AI texts / 58 emails per level vs 60
+  human test emails; ASCII-normalised text; AUROC [cluster-bootstrap 95% CI] / share flagged at the
+  detector's threshold: p >= 0.5 for TF-IDF, 5% FPR on 236 non-test human emails for the zero-shot ones)
+  detector                               scratch                  rewrite                  polish                  | FPR (60 human)
+  TF-IDF + LogReg (trained, leak-free)   0.990 [0.97-1.00] 73.1%  0.781 [0.73-0.84]  3.7%  0.512 [0.49-0.54]  0.0% | 0.0% (0/60)
+  Fast-DetectGPT, Phi-3                  0.562 [0.46-0.66]  9.3%  0.528 [0.45-0.61]  9.3%  0.685 [0.62-0.75] 13.9% | 6.7% (4/60)
+  log-likelihood, Phi-3 [exploratory]    0.832 [0.78-0.88] 41.7%  0.556 [0.48-0.64] 21.3%  0.621 [0.59-0.67]  6.5% | 5.0% (3/60)
+  log-rank, Phi-3 [exploratory]          PENDING (needs the v3 Colab scores: log_rank)
+  Fast-DetectGPT, GPT-Neo                0.558 [0.47-0.65] 15.7%  0.465 [0.39-0.55]  8.3%  0.621 [0.57-0.68] 21.3% | 10.0% (6/60)
+  log-likelihood, GPT-Neo [exploratory]  0.477 [0.40-0.55]  0.0%  0.454 [0.37-0.53]  2.8%  0.573 [0.54-0.61]  3.7% | 3.3% (2/60)
+  log-rank, GPT-Neo [exploratory]        PENDING (needs the v3 Colab scores: log_rank)
+  exploratory = baselines added after the Fast-DetectGPT results were seen (not pre-specified).
+  TF-IDF is trained on labelled emails; the others are zero-shot (no training on AI labels).
+
+TEMPERATURE ABLATION (PRE-REGISTERED before any t=0.7 text existed; PROGRESS_LOG 2026-12-12)
+  gpt-oss-20b, same prompts and test emails: T=1.0/top_p=1.0 (Groq default, as all main data) vs
+  T=0.7/top_p=0.9 (explicitly sent). Pre-specified prediction: if temperature explains Fast-DetectGPT's
+  failure, its SCRATCH AUROC (Phi-3, normalised text) rises at T=0.7; support = paired 95% CI of
+  the difference excludes 0 AND the gain is >= +0.10; CI includes 0 = not supported; otherwise
+  inconclusive.
+  Paired sample: 50 source emails with complete quality-ok triples at both temperatures (180/180 t=0.7 texts generated).
+  detector                   level    T=1.0 AUROC          T=0.7 AUROC          difference (0.7 - 1.0)    
+  fdg_phi-3-mini-4k          scratch  t=0.7 scores PENDING (Colab v3 run)
+  ll_phi-3-mini-4k           scratch  t=0.7 scores PENDING (Colab v3 run)
+  fdg_gpt-neo-2.7B           scratch  t=0.7 scores PENDING (Colab v3 run)
+  ll_gpt-neo-2.7B            scratch  t=0.7 scores PENDING (Colab v3 run)
+
+FAST-DETECTGPT AUROC by generator x level [cluster-bootstrap 95% CI over source emails]
+  main = ASCII-normalised text; _raw = un-normalised (sensitivity). ALLaM = excluded generator,
+  shown for completeness; default_effort = archived side-analysis records.
+  generator                    level    gpt-neo-2.7B           gpt-neo-2.7B_raw       phi-3-mini-4k          phi-3-mini-4k_raw     
+  allam_7b                     polish   0.420 [0.31-0.54]   0.420 [0.31-0.54]   0.575 [0.44-0.71]   0.575 [0.44-0.71]  
+  allam_7b                     rewrite  0.368 [0.24-0.50]   0.368 [0.24-0.50]   0.404 [0.28-0.52]   0.404 [0.28-0.52]  
+  allam_7b                     scratch  0.496 [0.36-0.63]   0.491 [0.35-0.62]   0.509 [0.38-0.64]   0.507 [0.37-0.64]  
+  gpt_oss_120b                 polish   0.622 [0.57-0.68]   0.502 [0.44-0.56]   0.702 [0.64-0.77]   0.621 [0.55-0.69]  
+  gpt_oss_120b                 rewrite  0.489 [0.40-0.58]   0.382 [0.30-0.47]   0.536 [0.45-0.63]   0.461 [0.37-0.55]  
+  gpt_oss_120b                 scratch  0.602 [0.50-0.70]   0.513 [0.41-0.62]   0.650 [0.54-0.76]   0.611 [0.50-0.72]  
+  gpt_oss_120b_default_effort  polish   0.639 [0.59-0.70]   0.551 [0.50-0.61]   0.686 [0.63-0.75]   0.629 [0.57-0.70]  
+  gpt_oss_120b_default_effort  rewrite  0.469 [0.39-0.56]   0.328 [0.25-0.41]   0.527 [0.44-0.62]   0.428 [0.34-0.52]  
+  gpt_oss_120b_default_effort  scratch  0.523 [0.40-0.64]   0.440 [0.32-0.56]   0.611 [0.49-0.73]   0.576 [0.45-0.70]  
+  gpt_oss_20b                  polish   0.642 [0.59-0.70]   0.570 [0.51-0.63]   0.691 [0.63-0.76]   0.647 [0.58-0.72]  
+  gpt_oss_20b                  rewrite  0.511 [0.42-0.60]   0.433 [0.35-0.52]   0.608 [0.52-0.70]   0.558 [0.46-0.65]  
+  gpt_oss_20b                  scratch  0.567 [0.47-0.66]   0.522 [0.42-0.62]   0.573 [0.47-0.68]   0.550 [0.45-0.65]  
+  qwen3_27b                    polish   0.621 [0.56-0.69]   0.620 [0.56-0.69]   0.668 [0.60-0.74]   0.668 [0.60-0.74]  
+  qwen3_27b                    rewrite  0.439 [0.36-0.52]   0.430 [0.35-0.51]   0.520 [0.44-0.60]   0.525 [0.44-0.61]  
+  qwen3_27b                    scratch  0.513 [0.41-0.62]   0.508 [0.40-0.62]   0.471 [0.36-0.58]   0.476 [0.37-0.59]  
+
+SCORING-MODEL CONTAMINATION TEST (GPT-Neo: Pile incl. Enron, Gao et al. 2020; vs Phi-3: not Pile-based)
+  Tested and largely unsupported: replacing the Pile-trained GPT-Neo with Phi-3 does not restore
+  detection, and GPT-Neo shows no memorisation signature (each original Enron email is LESS likely
+  than its own light edit). Numbers (mean per-token log-likelihood, nats, normalised text, cluster
+  bootstrap; src/07_contamination.py, tables/contamination_test.csv):
+    Fast-DetectGPT scratch AUROC: GPT-Neo vs Phi-3 -- see DETECTOR FAMILIES (about 0.56 both)
+    ll(original) - ll(polish), same email: GPT-Neo -0.15 [-0.20, -0.11], Phi-3 -0.27 [-0.34, -0.22]
+    Enron-vs-scratch gap, GPT-Neo minus Phi-3: +0.88 [+0.78, +0.99] (direction contamination
+    predicts, but driven by AI text being more likely under Phi-3; no modern human control available)
+  Reference: Gao, L., Biderman, S., Black, S., et al. (2020). The Pile: An 800GB Dataset of Diverse
+  Text for Language Modeling. arXiv:2101.00027.
+
+SAMPLING SETTINGS
+  Main data: no temperature/top_p was sent, so every Groq generator ran at Groq's documented
+  defaults, recorded as temperature 1.0 / top_p 1.0 (content_matched.csv: temperature, top_p,
+  sampling_source = 'Groq documented default (not sent)'; inferred from console.groq.com/docs, as the
+  API does not echo them). Gemma (OpenRouter, 1 record): upstream default, unknown.
+  From 2026-12-12 ~20:40 PKT every call sends temperature/top_p explicitly (main generators: 1.0 / 1.0,
+  identical to the defaults, so the data stay consistent); ablation gpt_oss_20b_t07: 0.7 / 0.9.
+  T=1.0 / top_p=1.0 is untruncated sampling, which lowers likelihood and Fast-DetectGPT's score:
+  a competing explanation for its failure, tested by the TEMPERATURE ABLATION.
+
+SETUP
+  Test set: the 60 human emails of the original test split + AI versions of the same emails
+  (polish / rewrite / scratch), only sources with a complete quality-ok triple per generator.
+  orig_base_noleak / orig_extended_noleak: original paper detector, same pipeline & settings,
+    retrained WITHOUT the 35 original-train AI emails written for a test subject (leakage fix).
+  orig_base_published: as published (side comparison; subject-leaky for 45/60 test sources).
+  fdg_<model>: Fast-DetectGPT zero-shot (analytic), scored on a Colab GPU (colab/fast_detectgpt*.ipynb);
+    gpt-neo-2.7B (fp32) and Phi-3-mini-4k-instruct (fp16), each as sampling AND scoring model,
+    threshold = 5% FPR on 236 non-test human emails.
+  Text: MAIN = ASCII-normalised typography (train + test); detectors with suffix _raw = SENSITIVITY
+    on un-normalised text (see TYPOGRAPHY NORMALISATION).
+  detection rate = share of AI texts flagged; FPR = share of human test emails flagged.
+  95% CIs: percentile cluster bootstrap, 5000 resamples of the 60 test SOURCE emails
+  (a source's human email and all its AI versions move together); TF-IDF seeds averaged per text.
+  * after a CI = rate exactly 0 (or 1): exact one-sided 95% bound with n = number of source emails.
+
+DETECTOR fdg_gpt-neo-2.7B   (FPR on human test emails: 10.0%, n=60)
+  generator                      level       n   detect           95% CI   AUROC
+  gpt_oss_120b                   polish     55    18.2%  [ 8.6%, 29.1%]   0.622
+  gpt_oss_120b                   rewrite    55     9.1%  [ 1.9%, 17.5%]   0.489
+  gpt_oss_120b                   scratch    55    25.5%  [14.0%, 37.3%]   0.602
+  qwen3_27b                      polish     53    24.5%  [13.5%, 36.5%]   0.621
+  qwen3_27b                      rewrite    53     7.5%  [ 1.8%, 15.8%]   0.439
+  qwen3_27b                      scratch    53     5.7%  [ 0.0%, 12.7%]   0.513
+  gpt_oss_20b                    polish     55    21.8%  [11.1%, 33.9%]   0.642
+  gpt_oss_20b                    rewrite    55     7.3%  [ 1.8%, 14.8%]   0.511
+  gpt_oss_20b                    scratch    55    16.4%  [ 7.3%, 26.8%]   0.567
+
+DETECTOR fdg_phi-3-mini-4k   (FPR on human test emails: 6.7%, n=60)
+  generator                      level       n   detect           95% CI   AUROC
+  gpt_oss_120b                   polish     55    14.5%  [ 5.7%, 24.5%]   0.702
+  gpt_oss_120b                   rewrite    55    10.9%  [ 3.6%, 19.6%]   0.536
+  gpt_oss_120b                   scratch    55    16.4%  [ 7.3%, 26.9%]   0.650
+  qwen3_27b                      polish     53    13.2%  [ 4.4%, 23.2%]   0.668
+  qwen3_27b                      rewrite    53     7.5%  [ 1.8%, 15.4%]   0.520
+  qwen3_27b                      scratch    53     1.9%  [ 0.0%,  6.0%]   0.471
+  gpt_oss_20b                    polish     55    14.5%  [ 5.7%, 25.0%]   0.691
+  gpt_oss_20b                    rewrite    55     7.3%  [ 1.8%, 14.8%]   0.608
+  gpt_oss_20b                    scratch    55    14.5%  [ 5.7%, 24.6%]   0.573
+
+DETECTOR ll_gpt-neo-2.7B   (FPR on human test emails: 3.3%, n=60)
+  generator                      level       n   detect           95% CI   AUROC
+  gpt_oss_120b                   polish     55     3.6%  [ 0.0%,  9.1%]   0.578
+  gpt_oss_120b                   rewrite    55     1.8%  [ 0.0%,  5.7%]   0.472
+  gpt_oss_120b                   scratch    55     0.0%  [ 0.0%,  5.3%]*  0.475
+  qwen3_27b                      polish     53     3.8%  [ 0.0%,  9.6%]   0.567
+  qwen3_27b                      rewrite    53     3.8%  [ 0.0%,  9.6%]   0.435
+  qwen3_27b                      scratch    53     0.0%  [ 0.0%,  5.5%]*  0.480
+  gpt_oss_20b                    polish     55     1.8%  [ 0.0%,  5.7%]   0.579
+  gpt_oss_20b                    rewrite    55     1.8%  [ 0.0%,  5.7%]   0.474
+  gpt_oss_20b                    scratch    55     1.8%  [ 0.0%,  5.8%]   0.478
+
+DETECTOR ll_phi-3-mini-4k   (FPR on human test emails: 5.0%, n=60)
+  generator                      level       n   detect           95% CI   AUROC
+  gpt_oss_120b                   polish     55     7.3%  [ 1.8%, 14.5%]   0.639
+  gpt_oss_120b                   rewrite    55    25.5%  [14.5%, 37.0%]   0.580
+  gpt_oss_120b                   scratch    55    49.1%  [35.8%, 62.3%]   0.835
+  qwen3_27b                      polish     53     5.7%  [ 0.0%, 12.5%]   0.602
+  qwen3_27b                      rewrite    53    17.0%  [ 7.5%, 27.3%]   0.531
+  qwen3_27b                      scratch    53    34.0%  [21.6%, 46.3%]   0.829
+  gpt_oss_20b                    polish     55     7.3%  [ 1.8%, 14.8%]   0.610
+  gpt_oss_20b                    rewrite    55    14.5%  [ 5.7%, 24.1%]   0.587
+  gpt_oss_20b                    scratch    55    47.3%  [34.0%, 60.4%]   0.848
+
+DETECTOR orig_base_noleak   (FPR on human test emails: 0.0%, n=60)
+  generator                      level       n   detect           95% CI   AUROC
+  gpt_oss_120b                   polish     55     0.0%  [ 0.0%,  5.3%]*  0.524
+  gpt_oss_120b                   rewrite    55     7.3%  [ 1.8%, 14.8%]   0.799
+  gpt_oss_120b                   scratch    55    72.7%  [60.7%, 83.9%]   0.985
+  qwen3_27b                      polish     53     0.0%  [ 0.0%,  5.5%]*  0.500
+  qwen3_27b                      rewrite    53     0.0%  [ 0.0%,  5.5%]*  0.762
+  qwen3_27b                      scratch    53    73.6%  [61.2%, 84.6%]   0.994
+  gpt_oss_20b                    polish     55     0.0%  [ 0.0%,  5.3%]*  0.518
+  gpt_oss_20b                    rewrite    55     5.5%  [ 0.0%, 12.1%]   0.795
+  gpt_oss_20b                    scratch    55    80.0%  [68.8%, 89.7%]   0.997
+
+DETECTOR orig_base_published   (FPR on human test emails: 0.0%, n=60)
+  generator                      level       n   detect           95% CI   AUROC
+  gpt_oss_120b                   polish     55     0.0%  [ 0.0%,  5.3%]*  0.530
+  gpt_oss_120b                   rewrite    55     9.1%  [ 1.8%, 17.5%]   0.804
+  gpt_oss_120b                   scratch    55    80.0%  [69.1%, 89.7%]   0.985
+  qwen3_27b                      polish     53     0.0%  [ 0.0%,  5.5%]*  0.500
+  qwen3_27b                      rewrite    53     5.7%  [ 0.0%, 12.7%]   0.765
+  qwen3_27b                      scratch    53    83.0%  [72.5%, 92.5%]   0.994
+  gpt_oss_20b                    polish     55     0.0%  [ 0.0%,  5.3%]*  0.515
+  gpt_oss_20b                    rewrite    55     7.3%  [ 1.8%, 14.3%]   0.798
+  gpt_oss_20b                    scratch    55    83.6%  [73.2%, 92.7%]   0.996
+
+DETECTOR orig_extended_noleak   (FPR on human test emails: 5.0%, n=60)
+  generator                      level       n   detect           95% CI   AUROC
+  gpt_oss_120b                   polish     55     9.1%  [ 1.9%, 17.3%]   0.565
+  gpt_oss_120b                   rewrite    55    27.3%  [16.1%, 39.3%]   0.729
+  gpt_oss_120b                   scratch    55    78.2%  [66.7%, 88.7%]   0.927
+  qwen3_27b                      polish     53     9.4%  [ 2.0%, 17.9%]   0.536
+  qwen3_27b                      rewrite    53    32.1%  [20.0%, 44.7%]   0.717
+  qwen3_27b                      scratch    53    75.5%  [63.0%, 86.5%]   0.938
+  gpt_oss_20b                    polish     55     7.3%  [ 1.8%, 14.5%]   0.564
+  gpt_oss_20b                    rewrite    55    30.9%  [19.0%, 43.4%]   0.760
+  gpt_oss_20b                    scratch    55    74.5%  [62.3%, 85.7%]   0.947
+
+TYPOGRAPHY NORMALISATION (data cleaning; decision 2026-12-12, src/textnorm.py)
+  Human emails (AESLC) are pure ASCII; generators emit typographic Unicode. MAIN analysis: all
+  texts any detector is trained or evaluated on are normalised (curly quotes -> ', ", narrow/
+  no-break/thin spaces -> space, non-breaking hyphen/en/em dash -> -, ellipsis -> ..., bullet -> -).
+  Letters are never changed. Texts containing non-ASCII characters BEFORE normalisation:
+    content_matched  allam_7b                       34/195  (17.4%); changed    6; chars mapped    9; non-ASCII left 29
+    content_matched  gemma4_31b                      0/1    ( 0.0%); changed    0; chars mapped    0; non-ASCII left 0
+    content_matched  gpt_oss_120b                  176/212  (83.0%); changed  176; chars mapped  828; non-ASCII left 6
+    content_matched  gpt_oss_120b_default_effort   129/166  (77.7%); changed  129; chars mapped  575; non-ASCII left 3
+    content_matched  gpt_oss_20b                   127/180  (70.6%); changed  126; chars mapped  506; non-ASCII left 3
+    content_matched  gpt_oss_20b_t07               121/180  (67.2%); changed  121; chars mapped  538; non-ASCII left 3
+    content_matched  human                           0/296  ( 0.0%); changed    0; chars mapped    0; non-ASCII left 0
+    content_matched  qwen3_27b                     118/417  (28.3%); changed  117; chars mapped  330; non-ASCII left 1
+    own_corpus       gpt_oss_120b                  115/150  (76.7%); changed  115; chars mapped  446; non-ASCII left 0
+    own_corpus       human                           0/296  ( 0.0%); changed    0; chars mapped    0; non-ASCII left 0
+    own_corpus       qwen3_27b                      90/146  (61.6%); changed   90; chars mapped  218; non-ASCII left 0
+  Left after normalisation: content symbols (->, e-acute, degree, multiplication sign) in a few
+  gpt-oss texts, and ALLaM's Arabic (handled by the quality filter's non_english rule).
+  SENSITIVITY (un-normalised text), pooled gpt-oss-120b + Qwen3, detection rate / AUROC:
+    fdg_gpt-neo-2.7B         scratch  normalised  15.7% / 0.558   un-normalised   7.4% / 0.511
+    fdg_gpt-neo-2.7B         rewrite  normalised   8.3% / 0.465   un-normalised   6.5% / 0.405
+    fdg_gpt-neo-2.7B         polish   normalised  21.3% / 0.621   un-normalised  14.8% / 0.560
+    fdg_phi-3-mini-4k        scratch  normalised   9.3% / 0.562   un-normalised   7.4% / 0.545
+    fdg_phi-3-mini-4k        rewrite  normalised   9.3% / 0.528   un-normalised   7.4% / 0.492
+    fdg_phi-3-mini-4k        polish   normalised  13.9% / 0.685   un-normalised  10.2% / 0.644
+    ll_gpt-neo-2.7B          scratch  normalised   0.0% / 0.477   un-normalised   0.0% / 0.499
+    ll_gpt-neo-2.7B          rewrite  normalised   2.8% / 0.454   un-normalised   2.8% / 0.451
+    ll_gpt-neo-2.7B          polish   normalised   3.7% / 0.573   un-normalised   2.8% / 0.560
+    ll_phi-3-mini-4k         scratch  normalised  41.7% / 0.832   un-normalised  37.0% / 0.819
+    ll_phi-3-mini-4k         rewrite  normalised  21.3% / 0.556   un-normalised  20.4% / 0.542
+    ll_phi-3-mini-4k         polish   normalised   6.5% / 0.621   un-normalised   5.6% / 0.606
+    orig_base_noleak         scratch  normalised  73.1% / 0.990   un-normalised  73.1% / 0.990
+    orig_base_noleak         rewrite  normalised   3.7% / 0.781   un-normalised   3.7% / 0.781
+    orig_base_noleak         polish   normalised   0.0% / 0.512   un-normalised   0.0% / 0.512
+    orig_base_published      scratch  normalised  81.5% / 0.989   un-normalised  81.5% / 0.989
+    orig_base_published      rewrite  normalised   7.4% / 0.785   un-normalised   7.4% / 0.785
+    orig_base_published      polish   normalised   0.0% / 0.515   un-normalised   0.0% / 0.515
+    orig_extended_noleak     scratch  normalised  76.9% / 0.932   un-normalised  76.9% / 0.932
+    orig_extended_noleak     rewrite  normalised  29.6% / 0.723   un-normalised  29.6% / 0.723
+    orig_extended_noleak     polish   normalised   9.3% / 0.551   un-normalised   9.3% / 0.551
+
+POST-HOC SENSITIVITY: stricter polish bound (polish length ratio 0.67-1.5x) vs main rule
+  (defined after preliminary results were seen; the main analysis is the pre-specified rule)
+  detector               generator      level    main n    main strict n  strict
+  fdg_gpt-neo-2.7B       allam_7b       polish       23    4.3%       20    5.0%
+  fdg_gpt-neo-2.7B       allam_7b       rewrite      23    4.3%       20    5.0%
+  fdg_gpt-neo-2.7B       allam_7b       scratch      23    8.7%       20    5.0%
+  fdg_gpt-neo-2.7B       gpt_oss_120b   polish       55   18.2%       55   18.2%
+  fdg_gpt-neo-2.7B       gpt_oss_120b   rewrite      55    9.1%       55    9.1%
+  fdg_gpt-neo-2.7B       gpt_oss_120b   scratch      55   25.5%       55   25.5%
+  fdg_gpt-neo-2.7B       gpt_oss_20b    polish       55   21.8%       55   21.8%
+  fdg_gpt-neo-2.7B       gpt_oss_20b    rewrite      55    7.3%       55    7.3%
+  fdg_gpt-neo-2.7B       gpt_oss_20b    scratch      55   16.4%       55   16.4%
+  fdg_gpt-neo-2.7B       qwen3_27b      polish       53   24.5%       53   24.5%
+  fdg_gpt-neo-2.7B       qwen3_27b      rewrite      53    7.5%       53    7.5%
+  fdg_gpt-neo-2.7B       qwen3_27b      scratch      53    5.7%       53    5.7%
+  fdg_phi-3-mini-4k      allam_7b       polish       23    4.3%       20    5.0%
+  fdg_phi-3-mini-4k      allam_7b       rewrite      23    0.0%       20    0.0%
+  fdg_phi-3-mini-4k      allam_7b       scratch      23    0.0%       20    0.0%
+  fdg_phi-3-mini-4k      gpt_oss_120b   polish       55   14.5%       55   14.5%
+  fdg_phi-3-mini-4k      gpt_oss_120b   rewrite      55   10.9%       55   10.9%
+  fdg_phi-3-mini-4k      gpt_oss_120b   scratch      55   16.4%       55   16.4%
+  fdg_phi-3-mini-4k      gpt_oss_20b    polish       55   14.5%       55   14.5%
+  fdg_phi-3-mini-4k      gpt_oss_20b    rewrite      55    7.3%       55    7.3%
+  fdg_phi-3-mini-4k      gpt_oss_20b    scratch      55   14.5%       55   14.5%
+  fdg_phi-3-mini-4k      qwen3_27b      polish       53   13.2%       53   13.2%
+  fdg_phi-3-mini-4k      qwen3_27b      rewrite      53    7.5%       53    7.5%
+  fdg_phi-3-mini-4k      qwen3_27b      scratch      53    1.9%       53    1.9%
+  ll_gpt-neo-2.7B        allam_7b       polish       23    4.3%       20    0.0%
+  ll_gpt-neo-2.7B        allam_7b       rewrite      23    0.0%       20    0.0%
+  ll_gpt-neo-2.7B        allam_7b       scratch      23    4.3%       20    0.0%
+  ll_gpt-neo-2.7B        gpt_oss_120b   polish       55    3.6%       55    3.6%
+  ll_gpt-neo-2.7B        gpt_oss_120b   rewrite      55    1.8%       55    1.8%
+  ll_gpt-neo-2.7B        gpt_oss_120b   scratch      55    0.0%       55    0.0%
+  ll_gpt-neo-2.7B        gpt_oss_20b    polish       55    1.8%       55    1.8%
+  ll_gpt-neo-2.7B        gpt_oss_20b    rewrite      55    1.8%       55    1.8%
+  ll_gpt-neo-2.7B        gpt_oss_20b    scratch      55    1.8%       55    1.8%
+  ll_gpt-neo-2.7B        qwen3_27b      polish       53    3.8%       53    3.8%
+  ll_gpt-neo-2.7B        qwen3_27b      rewrite      53    3.8%       53    3.8%
+  ll_gpt-neo-2.7B        qwen3_27b      scratch      53    0.0%       53    0.0%
+  ll_phi-3-mini-4k       allam_7b       polish       23   13.0%       20    5.0%
+  ll_phi-3-mini-4k       allam_7b       rewrite      23   34.8%       20   30.0%
+  ll_phi-3-mini-4k       allam_7b       scratch      23   47.8%       20   45.0%
+  ll_phi-3-mini-4k       gpt_oss_120b   polish       55    7.3%       55    7.3%
+  ll_phi-3-mini-4k       gpt_oss_120b   rewrite      55   25.5%       55   25.5%
+  ll_phi-3-mini-4k       gpt_oss_120b   scratch      55   49.1%       55   49.1%
+  ll_phi-3-mini-4k       gpt_oss_20b    polish       55    7.3%       55    7.3%
+  ll_phi-3-mini-4k       gpt_oss_20b    rewrite      55   14.5%       55   14.5%
+  ll_phi-3-mini-4k       gpt_oss_20b    scratch      55   47.3%       55   47.3%
+  ll_phi-3-mini-4k       qwen3_27b      polish       53    5.7%       53    5.7%
+  ll_phi-3-mini-4k       qwen3_27b      rewrite      53   17.0%       53   17.0%
+  ll_phi-3-mini-4k       qwen3_27b      scratch      53   34.0%       53   34.0%
+  orig_base_noleak       allam_7b       polish       23    8.7%       20    5.0%
+  orig_base_noleak       allam_7b       rewrite      23    8.7%       20   10.0%
+  orig_base_noleak       allam_7b       scratch      23   39.1%       20   35.0%
+  orig_base_noleak       gpt_oss_120b   polish       55    0.0%       55    0.0%
+  orig_base_noleak       gpt_oss_120b   rewrite      55    7.3%       55    7.3%
+  orig_base_noleak       gpt_oss_120b   scratch      55   72.7%       55   72.7%
+  orig_base_noleak       gpt_oss_20b    polish       55    0.0%       55    0.0%
+  orig_base_noleak       gpt_oss_20b    rewrite      55    5.5%       55    5.5%
+  orig_base_noleak       gpt_oss_20b    scratch      55   80.0%       55   80.0%
+  orig_base_noleak       qwen3_27b      polish       53    0.0%       53    0.0%
+  orig_base_noleak       qwen3_27b      rewrite      53    0.0%       53    0.0%
+  orig_base_noleak       qwen3_27b      scratch      53   73.6%       53   73.6%
+  orig_base_published    allam_7b       polish       23    8.7%       20    5.0%
+  orig_base_published    allam_7b       rewrite      23   30.4%       20   30.0%
+  orig_base_published    allam_7b       scratch      23   52.2%       20   50.0%
+  orig_base_published    gpt_oss_120b   polish       55    0.0%       55    0.0%
+  orig_base_published    gpt_oss_120b   rewrite      55    9.1%       55    9.1%
+  orig_base_published    gpt_oss_120b   scratch      55   80.0%       55   80.0%
+  orig_base_published    gpt_oss_20b    polish       55    0.0%       55    0.0%
+  orig_base_published    gpt_oss_20b    rewrite      55    7.3%       55    7.3%
+  orig_base_published    gpt_oss_20b    scratch      55   83.6%       55   83.6%
+  orig_base_published    qwen3_27b      polish       53    0.0%       53    0.0%
+  orig_base_published    qwen3_27b      rewrite      53    5.7%       53    5.7%
+  orig_base_published    qwen3_27b      scratch      53   83.0%       53   83.0%
+  orig_extended_noleak   allam_7b       polish       23   39.1%       20   40.0%
+  orig_extended_noleak   allam_7b       rewrite      23   56.5%       20   55.0%
+  orig_extended_noleak   allam_7b       scratch      23   82.6%       20   80.0%
+  orig_extended_noleak   gpt_oss_120b   polish       55    9.1%       55    9.1%
+  orig_extended_noleak   gpt_oss_120b   rewrite      55   27.3%       55   27.3%
+  orig_extended_noleak   gpt_oss_120b   scratch      55   78.2%       55   78.2%
+  orig_extended_noleak   gpt_oss_20b    polish       55    7.3%       55    7.3%
+  orig_extended_noleak   gpt_oss_20b    rewrite      55   30.9%       55   30.9%
+  orig_extended_noleak   gpt_oss_20b    scratch      55   74.5%       55   74.5%
+  orig_extended_noleak   qwen3_27b      polish       53    9.4%       53    9.4%
+  orig_extended_noleak   qwen3_27b      rewrite      53   32.1%       53   32.1%
+  orig_extended_noleak   qwen3_27b      scratch      53   75.5%       53   75.5%
+
+EXCLUDED GENERATOR
+  allam_7b: excluded from training and from all pooled results.
+  Reason: fails the pre-specified quality filter (31.3% of outputs fail; worst level 36.9%) -- mainly placeholders inside the body and length overruns -- and produces non-English (Arabic) text; small (7B) Arabic-focused model (SDAIA).
+  Generation stopped 2026-12-12 to save time; existing data kept. Results below use its
+  quality-ok triples only and are NOT representative of the model:
+  [fdg_gpt-neo-2.7B]
+  generator                      level       n   detect           95% CI   AUROC
+  allam_7b                       polish     23     4.3%  [ 0.0%, 15.0%]   0.420
+  allam_7b                       rewrite    23     4.3%  [ 0.0%, 15.0%]   0.368
+  allam_7b                       scratch    23     8.7%  [ 0.0%, 21.7%]   0.496
+  [fdg_gpt-neo-2.7B_raw]
+  generator                      level       n   detect           95% CI   AUROC
+  allam_7b                       polish     23     4.3%  [ 0.0%, 15.0%]   0.420
+  allam_7b                       rewrite    23     4.3%  [ 0.0%, 15.0%]   0.368
+  allam_7b                       scratch    23     8.7%  [ 0.0%, 21.7%]   0.491
+  [fdg_phi-3-mini-4k]
+  generator                      level       n   detect           95% CI   AUROC
+  allam_7b                       polish     23     4.3%  [ 0.0%, 14.8%]   0.575
+  allam_7b                       rewrite    23     0.0%  [ 0.0%, 12.2%]*  0.404
+  allam_7b                       scratch    23     0.0%  [ 0.0%, 12.2%]*  0.509
+  [fdg_phi-3-mini-4k_raw]
+  generator                      level       n   detect           95% CI   AUROC
+  allam_7b                       polish     23     4.3%  [ 0.0%, 14.8%]   0.575
+  allam_7b                       rewrite    23     0.0%  [ 0.0%, 12.2%]*  0.404
+  allam_7b                       scratch    23     0.0%  [ 0.0%, 12.2%]*  0.507
+  [ll_gpt-neo-2.7B]
+  generator                      level       n   detect           95% CI   AUROC
+  allam_7b                       polish     23     4.3%  [ 0.0%, 14.3%]   0.521
+  allam_7b                       rewrite    23     0.0%  [ 0.0%, 12.2%]*  0.435
+  allam_7b                       scratch    23     4.3%  [ 0.0%, 14.3%]   0.583
+  [ll_gpt-neo-2.7B_raw]
+  generator                      level       n   detect           95% CI   AUROC
+  allam_7b                       polish     23     4.3%  [ 0.0%, 14.3%]   0.521
+  allam_7b                       rewrite    23     0.0%  [ 0.0%, 12.2%]*  0.435
+  allam_7b                       scratch    23     4.3%  [ 0.0%, 14.3%]   0.578
+  [ll_phi-3-mini-4k]
+  generator                      level       n   detect           95% CI   AUROC
+  allam_7b                       polish     23    13.0%  [ 0.0%, 29.2%]   0.712
+  allam_7b                       rewrite    23    34.8%  [15.8%, 55.0%]   0.655
+  allam_7b                       scratch    23    47.8%  [28.6%, 68.4%]   0.821
+  [ll_phi-3-mini-4k_raw]
+  generator                      level       n   detect           95% CI   AUROC
+  allam_7b                       polish     23    13.0%  [ 0.0%, 29.2%]   0.712
+  allam_7b                       rewrite    23    34.8%  [15.8%, 55.0%]   0.655
+  allam_7b                       scratch    23    47.8%  [28.6%, 68.4%]   0.818
+  [orig_base_noleak]
+  generator                      level       n   detect           95% CI   AUROC
+  allam_7b                       polish     23     8.7%  [ 0.0%, 22.7%]   0.768
+  allam_7b                       rewrite    23     8.7%  [ 0.0%, 21.7%]   0.866
+  allam_7b                       scratch    23    39.1%  [19.2%, 60.0%]   0.975
+  [orig_base_noleak_raw]
+  generator                      level       n   detect           95% CI   AUROC
+  allam_7b                       polish     23     8.7%  [ 0.0%, 22.7%]   0.768
+  allam_7b                       rewrite    23     8.7%  [ 0.0%, 21.7%]   0.866
+  allam_7b                       scratch    23    39.1%  [19.2%, 60.0%]   0.975
+  [orig_base_published]
+  generator                      level       n   detect           95% CI   AUROC
+  allam_7b                       polish     23     8.7%  [ 0.0%, 22.7%]   0.771
+  allam_7b                       rewrite    23    30.4%  [12.5%, 50.0%]   0.855
+  allam_7b                       scratch    23    52.2%  [31.6%, 72.7%]   0.973
+  [orig_base_published_raw]
+  generator                      level       n   detect           95% CI   AUROC
+  allam_7b                       polish     23     8.7%  [ 0.0%, 22.7%]   0.771
+  allam_7b                       rewrite    23    30.4%  [12.5%, 50.0%]   0.855
+  allam_7b                       scratch    23    52.2%  [31.6%, 72.7%]   0.973
+  [orig_extended_noleak]
+  generator                      level       n   detect           95% CI   AUROC
+  allam_7b                       polish     23    39.1%  [19.0%, 59.1%]   0.790
+  allam_7b                       rewrite    23    56.5%  [35.3%, 76.2%]   0.889
+  allam_7b                       scratch    23    82.6%  [65.7%, 96.0%]   0.943
+  [orig_extended_noleak_raw]
+  generator                      level       n   detect           95% CI   AUROC
+  allam_7b                       polish     23    39.1%  [19.0%, 59.1%]   0.790
+  allam_7b                       rewrite    23    56.5%  [35.3%, 76.2%]   0.889
+  allam_7b                       scratch    23    82.6%  [65.7%, 96.0%]   0.943
+
+SURFACE GLITCHES (05_glitch_check.py; counted only if NOT already in the source email; no samples
+filtered on this). Share of texts with any glitch, by level (polish / rewrite / scratch):
+  allam_7b         polish  1.5% (n=65)  rewrite 13.8% (n=65)  scratch  7.7% (n=65)
+  gemma4_31b       polish  0.0% (n=1)
+  gpt_oss_120b     polish  1.4% (n=71)  rewrite  5.6% (n=71)  scratch  1.4% (n=70)
+  gpt_oss_20b      polish  0.0% (n=60)  rewrite  1.7% (n=60)  scratch  0.0% (n=60)
+  gpt_oss_20b_t07  polish  0.0% (n=60)  rewrite  5.0% (n=60)  scratch  1.7% (n=60)
+  qwen3_27b        polish  1.4% (n=139)  rewrite  2.2% (n=139)  scratch  0.0% (n=139)
+
+QUALITY FILTER (tables/quality_filter.csv; generator passes if overall fail <= 15% and no level > 25%)
+  allam_7b                       overall fail 31.3%, worst level 36.9% -> FAIL
+  gemma4_31b                     overall fail  0.0%, worst level  0.0% -> PASS
+  gpt_oss_120b                   overall fail  2.4%, worst level  7.0% -> PASS
+  gpt_oss_120b_default_effort    overall fail  3.0%, worst level  5.5% -> PASS
+  gpt_oss_20b                    overall fail  3.3%, worst level  6.7% -> PASS
+  gpt_oss_20b_t07                overall fail  4.4%, worst level 10.0% -> PASS
+  qwen3_27b                      overall fail  3.4%, worst level 10.1% -> PASS
+
+CAVEATS
+  - gpt_oss_20b is a held-out model from the SAME family as gpt_oss_120b (OpenAI): unseen model,
+    not an unseen family.
+  - gpt_oss_120b_default_effort = archived default-reasoning-effort run, side analysis only
+    (tables/prelim_effort_side.csv).
+  - Sign-off lines made only of placeholders ([Your Name] etc.) and leading 'Email:'-style label
+    lines were removed from AI texts before scoring (02_build_corpus.py).
+  - Only 60 human test emails: one false positive = 1.7 percentage points of FPR; 0/60 is
+    compatible with a true FPR up to 4.9% (exact one-sided 95% bound).
+

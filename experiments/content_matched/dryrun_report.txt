@@ -1,0 +1,205 @@
+====================================================================================================
+h0000  subject: 'Transammonia, Inc.'  original words: 130
+----------------------------------------------------------------------------------------------------
+ORIGINAL (human, 130w):
+FINANCIAL:  We have an ISDA Master in place, originally through Transammonia, Inc.,  acting through its division Trammochem.
+That master has since been expanded  to allow trading through additional divisions, Trammo Gas Division and Trammo  Gas & Petrochemicals Division.
+All trades and confirms can 
+-- POLISH | gpt_oss_120b | style=neutral | 127w --
+FINANCIAL:
+We have an ISDA Master in place, originally through Transammonia, Inc., acting through its division Trammochem. That master has since been expanded to allow trading through additional divisions: Trammo Gas Division and Trammo Gas & Petrochemicals Division.
+All trades and confirmations can
+-- POLISH | qwen3_27b | style=neutral | 128w --
+FINANCIAL: We have an ISDA Master in place, originally through Transammonia, Inc., acting through its division Trammochem. That master has since been expanded to allow trading through additional divisions, Trammo Gas Division and Trammo Gas & Petrochemicals Division. All trades and confirms can be d
+-- POLISH | allam_7b | style=neutral | 135w --
+Financial:
+We have an ISDA Master Agreement in place, originally through Transammonia, Inc., acting through its division Trammochem.
+That master has since been expanded to allow trading through additional divisions, namely the Trammo Gas Division and the Trammo Gas & Petrochemicals Division.
+All tra
+-- REWRITE | gpt_oss_120b | style=casual | 72w --
+FINANCIAL: ISDA Master in place via Transammonia, Inc., originally through its Trammochem division. Expanded to cover Trammo Gas Division and Trammo Gas & Petrochemicals Division. All trades/confirms must list Transammonia, Inc. (the corporate body) and the appropriate division—Trammochem, Trammo Ga
+-- REWRITE | qwen3_27b | style=casual | 96w --
+Finance: ISDA master is set up with Transammonia, Inc. (originally via Trammochem division), now expanded to include Trammo Gas Division and Trammo Gas & Petrochemicals Division. Trades/confirms can go under: Transammonia, Inc.; Transammonia, Inc. acting through Trammochem; Transammonia Inc. acting 
+-- REWRITE | allam_7b | style=casual | 89w --
+Internal Note:
+Financial Update: Our ISDA Master started through Transammonia, Inc., initially via its Trammochem division. Over time, we extended this agreement for trading via additional divisions, which now include Trammo Gas Division and Trammo Gas & Petrochemicals Division. Please remember that
+-- SCRATCH | gpt_oss_120b | style=casual | 130w --
+Quick heads‑up on Transammonia, Inc.: they’ve just sent over the revised NDA and a tentative schedule for the pilot batch run. The new timeline pushes the initial sample delivery to March 12, so we’ll need to lock down the QC specs by the 5th. Finance is still reviewing the cost model – expect a rev
+-- SCRATCH | qwen3_27b | style=casual | 147w --
+Hey team, quick heads-up on the Transammonia, Inc. account. Legal flagged their latest contract draft as non-compliant with our new data residency clauses. They’re pushing for cloud hosting in a jurisdiction we can’t support right now. Please hold off on any verbal commitments about timeline or scop
+-- SCRATCH | allam_7b | style=casual | 156w --
+Hey Transammonia, Inc. crew,
+Just wanted to share some updates and important points we discussed earlier about our projects and goals:
+1. Streamline communication channels: Let's keep things transparent and maintain consistent updates via group chat or company updates.
+2. Collaboration initiatives: 
+
+====================================================================================================
+h0001  subject: 'Palo Alto load information'  original words: 45
+----------------------------------------------------------------------------------------------------
+ORIGINAL (human, 45w):
+We need to run regression on this load profile for Palo Alto.
+We should back  out the industrial class and run their residential load.
+Can you find  reliable weather for Palo Alto?
+Kim Ward is signing a full requirements deal  with Palo on PG&E.
+Thanks,
+-- POLISH | gpt_oss_120b | style=neutral | 47w --
+We need to run a regression on this load profile for Palo Alto.
+We should back out the industrial class and run the residential load.
+Can you find reliable weather data for Palo Alto?
+Kim Ward is signing a full requirements deal with Palo on PG&E.
+Thanks,
+-- POLISH | qwen3_27b | style=neutral | 45w --
+We need to run regression on this load profile for Palo Alto.
+We should back out the industrial class and run their residential load.
+Can you find reliable weather for Palo Alto?
+Kim Ward is signing a full requirements deal with Palo on PG&E.
+Thanks,
+-- POLISH | allam_7b | style=neutral | 49w --
+Email:
+We need to conduct a regression on this load profile for Palo Alto.
+We should exclude the industrial class and analyze the residential load instead.
+Can you find reliable weather data for Palo Alto?
+Kim Ward is signing a full requirements deal with Palo Altom and PG&E.
+Thanks,
+-- REWRITE | gpt_oss_120b | style=match_example | 53w --
+As we discussed, we need to run a regression on the load profile for Palo Alto. Please back out the industrial class and perform the regression using only the residential load. Could you also locate reliable weather data for Palo Alto? Kim Ward is signing a full‑requirements deal with Palo on PG&E.
+
+-- REWRITE | qwen3_27b | style=match_example | 59w --
+Kim Ward  As per your update, Kim Ward is signing a full requirements deal with Palo on PG&E. In light of this, we need to run a regression on this load profile for Palo Alto. Specifically, we should back out the industrial class and run their residential load. Could you please find reliable weather
+-- REWRITE | allam_7b | style=match_example | 396w --
+Dear [Recipient's Name],
+I hope this email finds you well. Upon further deliberation regarding the load profile analysis for Palo Alto, kindly kindly review the following points and address them accordingly:
+1. As discussed, we need to run regression analysis on the provided load profile for Palo Al
+-- SCRATCH | gpt_oss_120b | style=match_example | 48w --
+Janie, As we discussed, please pull the Palo Alto load information for the next 48 hours and insert it into the “CAISO Load” spreadsheet under the “Palo Alto” column. Current figures show 120 MW to 250 MW, varying with peak demand. Let me know if any discrepancies arise.
+-- SCRATCH | qwen3_27b | style=match_example | 48w --
+Hi Janie
+Could you please send over the recent load data for the Palo Alto substation? We need to verify the nominal load against the last forecast to ensure our dispatch plan is accurate for the upcoming week. Let us know if you need any clarification.
+Best,
+Pat
+-- SCRATCH | allam_7b | style=match_example | 105w --
+Dear Team,
+To ensure accurate tracking of our deliveries via the "Elk Hills - Gosford Intertie" pipeline, I kindly request the following load information for Palo Alto:
+1. Include the OXY point for Elk Hills deliveries in SOCAL's "NGI Socal/PG&E KRS" physical point.
+2. Verify our flows on this pipel
+
+====================================================================================================
+h0002  subject: 'New Netco Book Requests'  original words: 62
+----------------------------------------------------------------------------------------------------
+ORIGINAL (human, 62w):
+I'm attaching 2 book request forms for Netco East Power.
+One form is for 6 TAGG gas books and the other form is for approximately 25 Enpower power books.
+Bill and Torrey - A list will be following immediately of old book names and associated new Netco book names for each power trader.
+Let me know if
+-- POLISH | gpt_oss_120b | style=neutral | 60w --
+I'm attaching 2 book request forms for Netco East Power. One form is for 6 TAGG gas books, and the other form is for approximately 25 Enpower power books. Bill and Torrey— a list will follow immediately of old book names and associated new Netco book names for each power trader. Let me know if you h
+-- POLISH | qwen3_27b | style=neutral | 61w --
+I'm attaching 2 book request forms for Netco East Power.
+One form is for 6 TAGG gas books, and the other form is for approximately 25 Enpower power books.
+Bill and Torrey: A list will be following immediately of old book names and associated new Netco book names for each power trader.
+Let me know if
+-- POLISH | allam_7b | style=neutral | 75w --
+Email:
+I have attached two book request forms for Netco East Power. One form is for six TAGG gas books, and the other form is for approximately 25 Enpower power books.
+Bill and Torrey - Please find attached a list of old book names and their corresponding new Netco book names for each power trader. 
+-- REWRITE | gpt_oss_120b | style=neutral | 71w --
+Dear Bill and Torrey,
+Please find attached two book request forms for Netco East Power:
+- One form for six TAGG gas books
+- One form for approximately 25 Enpower power books
+A separate list detailing the old book names and their corresponding new Netco book names for each power trader will be sent t
+-- REWRITE | qwen3_27b | style=neutral | 65w --
+Please find attached two book request forms for Netco East Power. The first form covers six TAGG gas books, while the second addresses approximately 25 Enpower power books.
+Bill and Torrey, a list detailing the old book names and their associated new Netco book names for each power trader will follo
+-- REWRITE | allam_7b | style=neutral | 177w --
+Dear Bill and Torrey,
+I am pleased to provide you with the requested book request forms for Netco East Power. Please find attached two forms:
+1. A book request form for six (6) TAGG gas books - this form is meant for the allocation of TAGG gas books within your organization.
+2. A book request form f
+-- SCRATCH | gpt_oss_120b | style=neutral | 62w --
+Hi team,
+We’ve received new Netco book requests from sales and training. Please compile a list of titles, pricing, and delivery dates by Friday and forward the summary to procurement for approval. If any items are out‑of‑stock, let me know so we can explore alternatives. Also, update the shared spre
+-- SCRATCH | qwen3_27b | style=neutral | 56w --
+Hi Team,
+Please submit your Q3 book requests to Netco by Friday, EOD. Include ISBNs and quantities to expedite processing. We are aiming to streamline this process for better inventory management. If you have any specific training materials or technical guides in mind, let me know. Thanks for your p
+-- SCRATCH | allam_7b | style=neutral | 73w --
+Dear Team,
+I hope this email finds you well. To ensure we stay organized and procure the latest industry resources, please submit your book requests for Netco by Thursday, September 2nd. Kindly provide the title, author, and a brief justification for your chosen publication, emphasizing how it align
+
+====================================================================================================
+h0003  subject: 'My New Position'  original words: 191
+----------------------------------------------------------------------------------------------------
+ORIGINAL (human, 191w):
+Dear friends and colleagues,   I wanted to inform you that I am leaving Hart Publications shortly to take a position as the Majority Staff Director of the House Subcommittee on Energy and Mineral Resources.
+The Subcommittee is part of the House Committee on Resources and has jurisdiction over oil an
+-- POLISH | gpt_oss_120b | style=neutral | 187w --
+Dear friends and colleagues,
+I wanted to inform you that I am leaving Hart Publications shortly to take a position as the Majority Staff Director of the House Subcommittee on Energy and Mineral Resources. The Subcommittee is part of the House Committee on Resources and has jurisdiction over oil and 
+-- POLISH | qwen3_27b | style=neutral | 188w --
+Dear friends and colleagues,
+I wanted to inform you that I am leaving Hart Publications shortly to take a position as the Majority Staff Director of the House Subcommittee on Energy and Mineral Resources. The Subcommittee is part of the House Committee on Resources and has jurisdiction over oil and 
+-- POLISH | allam_7b | style=neutral | 2w --
+[Your Name]
+-- REWRITE | gpt_oss_120b | style=match_example | 124w --
+Hey all, just a heads‑up—I’m leaving Hart Publications. I’m moving to a new role as Majority Staff Director of the House Subcommittee on Energy and Mineral Resources.
+The subcommittee sits under the House Committee on Resources and covers oil & gas development, coal and hard‑rock mining, plus geothe
+-- REWRITE | qwen3_27b | style=match_example | 85w --
+Leaving Hart Publications shortly to become Majority Staff Director for the House Subcommittee on Energy and Mineral Resources. It’s under the House Committee on Resources and covers oil/gas, coal, hard rock mining, and geothermal on federal lands (Gulf of Mexico, Rockies, Alaska). Last day at Hart 
+-- REWRITE | allam_7b | style=match_example | 282w --
+Dear valued colleagues,
+I hope this message finds you well. I would like to share some exciting news with you regarding my professional journey. Effective May 10th, I will be departing Hart Publications to accept the prestigious role of Majority Staff Director at the House Subcommittee on Energy and
+-- SCRATCH | gpt_oss_120b | style=match_example | 192w --
+Hey team,
+Just wanted to drop a quick note about my new position. Starting next Monday I’ll be stepping into the Senior Analyst role on the Ops side. It’s a bit of a shift from the data crunching I’ve been doing, but I’m excited to dive into the strategic side of things. I’ve already met with Jenna 
+-- SCRATCH | qwen3_27b | style=match_example | 242w --
+Hey Sarah,
+Just wanted to drop you a quick note to officially announce the change. After a few weeks of discussions and some final approvals coming through from HR, I’m officially transitioning into the Senior Account Manager role within the Enterprise Sales division. It’s been a bit of a blur with 
+-- SCRATCH | allam_7b | style=match_example | 2131w --
+Dear Colleagues,
+I hope this email finds you all well. I wanted to take a moment to share some exciting news regarding my career progression and highlight the importance of our collaborative efforts during this transition period.
+I am pleased to inform you that I have recently accepted a new role wi
+
+====================================================================================================
+h0004  subject: '**Information Only**  Internet and Email Outage'  original words: 100
+----------------------------------------------------------------------------------------------------
+ORIGINAL (human, 100w):
+All  We had 2 service outages today, the External Internet and Email both became unavailable at about 11:00 am today, service was restored in after about 15-20 minutes.
+The fact that both services went down at the same time is only coincidence.
+Below are the basic causes for the outages:  The Intern
+-- POLISH | gpt_oss_120b | style=neutral | 97w --
+All,
+We experienced two service outages today. The external Internet and email both became unavailable at about 11:00 a.m.; service was restored after roughly 15–20 minutes.
+The fact that both services went down at the same time is purely coincidental.
+Below are the basic causes for the outages:
+* *
+-- POLISH | qwen3_27b | style=neutral | 99w --
+All,
+We had 2 service outages today: the External Internet and Email both became unavailable at about 11:00 am today. Service was restored after about 15-20 minutes.
+The fact that both services went down at the same time is only coincidence.
+Below are the basic causes for the outages:
+The Internet o
+-- POLISH | allam_7b | style=neutral | 135w --
+Email (grammar and clarity only):
+Dear All,
+Today we experienced two service outages: the External Internet and Email services became unavailable around 11:00 am. Thankfully, service was restored within approximately 15-20 minutes.
+While it is unfortunate that both services facing downtime simultane
+-- REWRITE | gpt_oss_120b | style=match_example | 86w --
+We experienced two service outages today.
+- At approximately 11:00 am the External Internet and Email services both became unavailable. Service was restored after roughly 15–20 minutes.
+- The simultaneous loss of both services is a coincidence; the root causes were unrelated.
+   - Internet outage: a
+-- REWRITE | qwen3_27b | style=match_example | 77w --
+We experienced two service outages today. The External Internet and Email were unavailable starting at 11:00 am. Service was restored after 15-20 minutes. The simultaneous downtime is a coincidence.
+Basic causes are as follows:
+1. Internet outage: An error in one of our Network Routers. The device w
+-- REWRITE | allam_7b | style=match_example | 220w --
+Dear Team,
+Attached to this email, please find an updated document containing our transition schedule. Kindly review the attached promptly and inform me of any modifications necessary to update it accurately. I shall incorporate your revisions by Thursday, ensuring to include a dedicated column for 
+-- SCRATCH | gpt_oss_120b | style=match_example | 95w --
+Please note we are currently experiencing an Internet and email outage across the office. The issue originated at the primary ISP and has been escalated to their network operations center. Estimated restoration time is 14:00 CST, pending further diagnostics. All internal web resources remain accessi
+-- SCRATCH | qwen3_27b | style=match_example | 64w --
+IT has reported a temporary outage affecting local network connectivity and email access. Resolution is estimated within the next hour. Please remember to save all work locally before the connection drops. Users experiencing persistent issues after the estimated restoration time should contact the S
+-- SCRATCH | allam_7b | style=match_example | 203w --
+Dear Team,
+I would like to inform you of an internet and email outage incident currently affecting our workplace. This issue is beyond our control, and our technology team is working diligently to resolve the matter as soon as possible. Please be advised that the affected services will be unavailabl
+

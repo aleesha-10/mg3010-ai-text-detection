@@ -158,6 +158,17 @@ mg3010-ai-text-detection/
 
 Full tables, LaTeX versions and the H6 decision: `paper/RESULTS_UPDATE.md` (regenerate with `python paper/make_results_update.py`).
 
+### Supplementary experiment: content-matched AI involvement
+
+The [content-matched experiment](experiments/content_matched/README.md) pairs each AESLC human
+email with AI-generated **polish**, **rewrite** and **scratch** versions, helping test whether a
+detector responds to authorship or to a generation template. In the current preliminary test
+analysis, the original-corpus TF-IDF detector flags 73.1% of scratch emails, 3.7% of rewrites and
+none of the polished emails. A pre-registered sampling ablation raises Fast-DetectGPT's
+Phi-3-scored scratch AUROC from 0.553 to 0.718 when temperature/top-p change from 1.0/1.0 to
+0.7/0.9. The full training-generation run and planned cross-family analysis were still incomplete
+at the reported checkpoint; methods, figures and detailed caveats are in the experiment README.
+
 ###  Figures
 
 Figures 4-9 are produced by `src/05_plots.py` (400 dpi PNG + vector PDF in `figures/`). Figures 1-3 are drawn by hand (draw.io) and kept as editable sources in `diagram_sources/`. To fill a placeholder, save the image under the given name and uncomment its line.

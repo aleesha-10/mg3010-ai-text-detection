@@ -1,5 +1,9 @@
 .venv/
 __pycache__/
 data/raw/
+.env
+experiments/content_matched/.env
+experiments/content_matched/cache/
+experiments/content_matched/models/
 # raw terminal log; not part of the analysis or the submission
 terminal.txt

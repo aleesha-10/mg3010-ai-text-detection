@@ -1,0 +1,55 @@
+
+typography normalisation (tables/typography_normalisation.csv):
+                                             corpus                   generator  n_texts  n_with_non_ascii_before  share_with_non_ascii_before  n_texts_changed  n_chars_mapped  n_with_non_ascii_after
+                  content_matched (this experiment)                    allam_7b      195                       34                        0.174                6               9                      29
+                  content_matched (this experiment)                  gemma4_31b        1                        0                        0.000                0               0                       0
+                  content_matched (this experiment)                gpt_oss_120b      212                      176                        0.830              176             828                       6
+                  content_matched (this experiment) gpt_oss_120b_default_effort      166                      129                        0.777              129             575                       3
+                  content_matched (this experiment)                 gpt_oss_20b      180                      127                        0.706              126             506                       3
+                  content_matched (this experiment)             gpt_oss_20b_t07      180                      121                        0.672              121             538                       3
+                  content_matched (this experiment)                       human      296                        0                        0.000                0               0                       0
+                  content_matched (this experiment)                   qwen3_27b      417                      118                        0.283              117             330                       1
+own_corpus (original paper, detector training data)                gpt_oss_120b      150                      115                        0.767              115             446                       0
+own_corpus (original paper, detector training data)                       human      296                        0                        0.000                0               0                       0
+own_corpus (original paper, detector training data)                   qwen3_27b      146                       90                        0.616               90             218                       0
+leading label lines stripped: 34
+placeholder-only lines removed: 254 lines in 177 records
+                  generator involvement   n  n_fail  fail_rate  median_len_ratio                                                         fail_reasons
+                   allam_7b      polish  65      13      0.200             1.190  placeholder=8; non_english=2; length_ratio_high=2; under_20_chars=1
+                   allam_7b     rewrite  65      24      0.369             1.600                   placeholder=17; length_ratio_high=6; non_english=1
+                   allam_7b     scratch  65      24      0.369             1.564 placeholder=13; non_english=7; length_ratio_high=2; under_20_chars=2
+                 gemma4_31b      polish   1       0      0.000             1.010                                                                     
+               gpt_oss_120b      polish  71       0      0.000             0.988                                                                     
+               gpt_oss_120b     rewrite  71       5      0.070             0.957                                                        placeholder=5
+               gpt_oss_120b     scratch  70       0      0.000             1.000                                                                     
+gpt_oss_120b_default_effort      polish  56       0      0.000             1.000                                                                     
+gpt_oss_120b_default_effort     rewrite  55       3      0.055             0.920                                                        placeholder=3
+gpt_oss_120b_default_effort     scratch  55       2      0.036             1.012                                        under_20_chars=1; too_short=1
+                gpt_oss_20b      polish  60       0      0.000             1.000                                                                     
+                gpt_oss_20b     rewrite  60       4      0.067             0.937                                                        placeholder=4
+                gpt_oss_20b     scratch  60       2      0.033             1.000                                                        placeholder=2
+            gpt_oss_20b_t07      polish  60       0      0.000             1.000                                                                     
+            gpt_oss_20b_t07     rewrite  60       6      0.100             0.980                                                        placeholder=6
+            gpt_oss_20b_t07     scratch  60       2      0.033             1.000                                                        placeholder=2
+                  qwen3_27b      polish 139       0      0.000             1.000                                                                     
+                  qwen3_27b     rewrite 139      14      0.101             1.011              placeholder=10; length_ratio_low=2; length_ratio_high=2
+                  qwen3_27b     scratch 139       0      0.000             1.089                                                                     
+
+filter verdict (overall fail <= 15% and every level <= 25%):
+  allam_7b: overall fail 31.3%, worst level 36.9% -> FAIL
+  gemma4_31b: overall fail 0.0%, worst level 0.0% -> PASS
+  gpt_oss_120b: overall fail 2.4%, worst level 7.0% -> PASS
+  gpt_oss_120b_default_effort: overall fail 3.0%, worst level 5.5% -> PASS
+  gpt_oss_20b: overall fail 3.3%, worst level 6.7% -> PASS
+  gpt_oss_20b_t07: overall fail 4.4%, worst level 10.0% -> PASS
+  qwen3_27b: overall fail 3.4%, worst level 10.1% -> PASS
+
+complete quality-ok triples by generator x split:
+split                        test  train  val
+generator                                    
+allam_7b                       23      0    2
+gpt_oss_120b                   55      0   10
+gpt_oss_120b_default_effort    50      0    0
+gpt_oss_20b                    55      0    0
+gpt_oss_20b_t07                52      0    0
+qwen3_27b                      53     43   29

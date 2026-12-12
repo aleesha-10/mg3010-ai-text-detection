@@ -1,0 +1,29 @@
+      text   level                    quantity  estimate  ci_low  ci_high  n_sources  n_ai_texts
+normalised  polish                gpt-neo-2.7B    -0.137  -0.190   -0.080         60         108
+normalised  polish               phi-3-mini-4k    -0.255  -0.329   -0.187         60         108
+normalised  polish                         DiD     0.118   0.077    0.165         60         108
+normalised  polish         paired_gpt-neo-2.7B    -0.154  -0.200   -0.106         60         108
+normalised  polish        paired_phi-3-mini-4k    -0.275  -0.337   -0.218         60         108
+normalised  polish                  paired_DiD     0.121   0.082    0.166         60         108
+normalised rewrite                gpt-neo-2.7B     0.265   0.046    0.490         60         108
+normalised rewrite               phi-3-mini-4k    -0.074  -0.286    0.131         60         108
+normalised rewrite                         DiD     0.338   0.252    0.429         60         108
+normalised scratch                gpt-neo-2.7B     0.091  -0.067    0.250         60         108
+normalised scratch               phi-3-mini-4k    -0.794  -0.939   -0.652         60         108
+normalised scratch                         DiD     0.885   0.783    0.994         60         108
+normalised   human  mean_ll_enron_gpt-neo-2.7B    -3.095     NaN      NaN         60           0
+normalised   human mean_ll_enron_phi-3-mini-4k    -3.143     NaN      NaN         60           0
+       raw  polish                gpt-neo-2.7B    -0.112  -0.168   -0.051         60         108
+       raw  polish               phi-3-mini-4k    -0.219  -0.294   -0.147         60         108
+       raw  polish                         DiD     0.108   0.067    0.152         60         108
+       raw  polish         paired_gpt-neo-2.7B    -0.130  -0.178   -0.081         60         108
+       raw  polish        paired_phi-3-mini-4k    -0.239  -0.303   -0.179         60         108
+       raw  polish                  paired_DiD     0.109   0.072    0.151         60         108
+       raw rewrite                gpt-neo-2.7B     0.261   0.051    0.481         60         108
+       raw rewrite               phi-3-mini-4k    -0.030  -0.242    0.177         60         108
+       raw rewrite                         DiD     0.291   0.206    0.382         60         108
+       raw scratch                gpt-neo-2.7B     0.057  -0.102    0.220         60         108
+       raw scratch               phi-3-mini-4k    -0.746  -0.892   -0.607         60         108
+       raw scratch                         DiD     0.803   0.694    0.921         60         108
+       raw   human  mean_ll_enron_gpt-neo-2.7B    -3.095     NaN      NaN         60           0
+       raw   human mean_ll_enron_phi-3-mini-4k    -3.143     NaN      NaN         60           0

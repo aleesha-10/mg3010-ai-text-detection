@@ -1,0 +1,4 @@
+variant,accuracy,f1,roc_auc
+Original,1.0,1.0,1.0
+Masked (tagged),1.0,1.0,1.0
+Masked (stripped),1.0,1.0,1.0

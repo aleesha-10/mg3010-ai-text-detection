@@ -1,0 +1,20 @@
+group,n,mean_ll,sd,gap_enron_minus_group,model,control_status
+gpt_oss_20b_t07 / scratch,60,-2.226177664597829,0.5154246239881873,-0.858727039947166,microsoft/Phi-3-mini-4k-instruct,SKIPPED: no control_texts.csv uploaded
+allam_7b / scratch,59,-2.3022078174655722,0.9143224175779705,-0.7826968870794229,microsoft/Phi-3-mini-4k-instruct,SKIPPED: no control_texts.csv uploaded
+gpt_oss_20b / scratch,60,-2.3100435475508374,0.5283279808792554,-0.7748611569941577,microsoft/Phi-3-mini-4k-instruct,SKIPPED: no control_texts.csv uploaded
+gpt_oss_120b / scratch,60,-2.347351664304733,0.5834735458220808,-0.7375530402402619,microsoft/Phi-3-mini-4k-instruct,SKIPPED: no control_texts.csv uploaded
+qwen3_27b / scratch,60,-2.37968288064003,0.45442117262382054,-0.705221823904965,microsoft/Phi-3-mini-4k-instruct,SKIPPED: no control_texts.csv uploaded
+gpt_oss_120b_default_effort / scratch,54,-2.465186337629954,0.6064461483803376,-0.6197183669150412,microsoft/Phi-3-mini-4k-instruct,SKIPPED: no control_texts.csv uploaded
+allam_7b / rewrite,60,-2.531967302163442,0.7993116921267663,-0.552937402381553,microsoft/Phi-3-mini-4k-instruct,SKIPPED: no control_texts.csv uploaded
+allam_7b / polish,59,-2.588472534034212,0.5398530766081712,-0.49643217051078325,microsoft/Phi-3-mini-4k-instruct,SKIPPED: no control_texts.csv uploaded
+gpt_oss_20b_t07 / polish,60,-2.9070179243882497,0.5689391964917812,-0.17788678015674542,microsoft/Phi-3-mini-4k-instruct,SKIPPED: no control_texts.csv uploaded
+gpt_oss_20b / polish,60,-2.9132654945055645,0.561336577312875,-0.1716392100394306,microsoft/Phi-3-mini-4k-instruct,SKIPPED: no control_texts.csv uploaded
+gpt_oss_120b / polish,60,-2.914231155316035,0.5293920820181045,-0.17067354922895994,microsoft/Phi-3-mini-4k-instruct,SKIPPED: no control_texts.csv uploaded
+qwen3_27b / polish,60,-2.9201745291550956,0.554782903794228,-0.16473017538989954,microsoft/Phi-3-mini-4k-instruct,SKIPPED: no control_texts.csv uploaded
+gpt_oss_120b_default_effort / polish,56,-2.9529484531709125,0.5685320013943396,-0.13195625137408262,microsoft/Phi-3-mini-4k-instruct,SKIPPED: no control_texts.csv uploaded
+gpt_oss_20b / rewrite,60,-3.002213317155838,0.9171004190616879,-0.08269138738915727,microsoft/Phi-3-mini-4k-instruct,SKIPPED: no control_texts.csv uploaded
+gpt_oss_20b_t07 / rewrite,60,-3.006491728623708,0.8808712531710791,-0.07841297592128704,microsoft/Phi-3-mini-4k-instruct,SKIPPED: no control_texts.csv uploaded
+qwen3_27b / rewrite,60,-3.034127402305603,0.8780434656481224,-0.05077730223939225,microsoft/Phi-3-mini-4k-instruct,SKIPPED: no control_texts.csv uploaded
+gpt_oss_120b / rewrite,60,-3.0575098514556887,0.9912982211542439,-0.027394853089306448,microsoft/Phi-3-mini-4k-instruct,SKIPPED: no control_texts.csv uploaded
+enron_human (n=296),296,-3.084904704544995,0.578258188575812,0.0,microsoft/Phi-3-mini-4k-instruct,SKIPPED: no control_texts.csv uploaded
+gpt_oss_120b_default_effort / rewrite,55,-3.201790625398809,0.8942459770800039,0.116885920853814,microsoft/Phi-3-mini-4k-instruct,SKIPPED: no control_texts.csv uploaded

@@ -1,0 +1,4 @@
+original train rows: 413; after excluding test-source subjects: 378 (removed 35: 0 human, 35 AI)
+scored 867 test texts with orig_base_noleak x 5 seeds
+scored 867 test texts with orig_extended_noleak x 5 seeds
+scored 867 test texts with orig_base_published x 5 seeds
